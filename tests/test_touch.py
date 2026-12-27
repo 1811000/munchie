@@ -36,6 +36,14 @@ with app() as p:
     drag(x + 60, y, -200, 4, 8); assert 'Eggs' not in saved(g); assert 'Deleted Eggs' in g.inner_text('#toast'); g.locator('#toast button').click(); assert not saved(g)['Eggs']['done']
     g.locator('#list .item:has-text("Eggs") .tick').click(); assert saved(g)['Eggs']['done']
     x, y = middle('#list .item:has-text("Oat milk") .name'); drag(x, y, 200, 4, 8); assert saved(g)['Oat milk']['urgent']
+    # press and hold selects nothing, on any page or sheet; typing boxes still do, and paste works
+    g = p.open({'items': [['a', {'name': 'Milk', 'done': False, 'at': now()}]]}, is_mobile=True); c = g.context.new_cdp_session(g)
+    wrong = '''() => [...document.body.querySelectorAll('*')].filter((e) => !e.closest('svg') && getComputedStyle(e).userSelect !== (e.matches('input, textarea') ? 'text' : 'none')).map((e) => e.outerHTML.slice(0, 80))'''
+    for v in ('list', 'plan', 'wish', 'me'): g.click(f'[data-v={v}]'); eq(g.evaluate(wrong), [])
+    g.click('[data-v=list]')
+    for sel in ('#says', '#title', '#list .name', '#spark'):
+        x, y = middle(sel); drag(x, y, 0, 0, 0, lift=False, steps=1); g.wait_for_timeout(800); c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); eq(g.evaluate('String(getSelection())'), ''); g.evaluate('closeSheet()')
+    g.fill('#new', 'oat milk'); g.evaluate("$('new').select()"); eq(g.evaluate("$('new').selectionEnd - $('new').selectionStart"), 8); g.fill('#new', ''); g.evaluate('importSheet()'); eq(g.evaluate(wrong), [])
     # with motion the row glides out first, also a bought one
     g = p.open({'items': [['a', {'name': 'Milk', 'done': False, 'at': now()}], ['b', {'name': 'Eggs', 'done': True, 'at': now()}]], 'fold': 'off'}, is_mobile=True, reduced_motion='no-preference'); c = g.context.new_cdp_session(g); g.wait_for_timeout(1300)
     for n in ('Milk', 'Eggs'): x, y = middle(f'#list .item:has-text("{n}") .name'); drag(x + 60, y, -200, 4, 8); g.wait_for_timeout(250); assert n not in saved(g), n
