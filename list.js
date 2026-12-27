@@ -59,7 +59,8 @@ function fillRow(li, x) {
   q('.info').classList.toggle('late', !x.done && !!dayOf(x) && dayOf(x) < today());
   q('.tick').setAttribute('aria-label', (onWay(x) ? 'It’s here: ' : 'Bought ') + x.name);
   press(q('.tick'), x.done);
-  q('.badge').textContent = x.urgent && !x.done ? '🔥' : g.emoji;
+  q('.badge').textContent = emojiOf(x);
+  q('.row').classList.toggle('hot', !!x.urgent && !x.done);
   // An own link opens the product. Otherwise a thing you buy online gets a search in the favorite store, with the order form ready for when you come back
   const link = !x.done && safeLink(x.link || ''), find = !link && !x.done && !onWay(x) && groupOf(x) === 'web' && storesFor(x)[0];
   q('.link').hidden = !link && !find;
@@ -180,7 +181,17 @@ const fields = [$('new'), $('new2')]; // the add box, and the small one that fol
 function typed(text) {
   for (const f of fields) if (f.value !== text) f.value = text;
   store.set('draft', text);
-  mouth(); quick(); chips();
+  mouth(); quick(); chips(); peek();
+}
+// What is being typed, as a picture beside the microphone: your own photo when it has one, else an emoji
+let peeked = '';
+function peek() {
+  const text = $('new').value, last = /[,،;]\s*$/.test(text) ? '' : split(text).at(-1), name = last ? parse(last).name : '', key = keyOf(name);
+  const photo = key && (past.get(key)?.photo || here().find((x) => x.photo && keyOf(x.name) === key)?.photo), show = name && emojiOf({ name, cat: more.cat || past.get(key)?.cat });
+  const now = peeked = photo || show || '';
+  const put = (kid) => { for (const p of document.querySelectorAll('.peek')) { p.hidden = !kid; if (p.dataset.now !== now) { p.dataset.now = now; p.replaceChildren(...(kid ? [kid.cloneNode(true)] : [])); } } };
+  if (!photo) { put(show ? h('i', {}, show) : null); return; }
+  photos.get(photo).catch(() => '').then((url) => { if (peeked === now) put(url ? h('img', { src: url, alt: '' }) : show ? h('i', {}, show) : null); });
 }
 for (const f of fields) {
   f.oninput = () => typed(f.value);
@@ -335,7 +346,7 @@ for (const mic of mics) {
 }
 
 /* ---------- Plan, Wishes and Munchie ---------- */
-const mini = (x, right, onclick) => opt(x.urgent ? '🔥' : GROUPS[groupOf(x)].emoji, x.name + (x.qty ? ' ' + showQty(x.qty) : ''), right, onclick || (() => { const now = get(x.id); if (now) editSheet(now); }));
+const mini = (x, right, onclick) => opt(emojiOf(x), (x.urgent ? '🔥 ' : '') + x.name + (x.qty ? ' ' + showQty(x.qty) : ''), right, onclick || (() => { const now = get(x.id); if (now) editSheet(now); }));
 const opts = (...kids) => h('div', { class: 'opts' }, kids);
 const big = (n, text, lines = [], more) => h('div', { class: 'big' }, more, h('b', {}, String(n)), text, h('ul', {}, real(lines).map((t) => h('li', { dir: 'auto' }, t))));
 const moveTo = (list, k, text) => toast(text, change(list.map((x) => [x.id, data({ ...x, day: k })])));

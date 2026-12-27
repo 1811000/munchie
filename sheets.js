@@ -48,7 +48,8 @@ function editSheet(x) {
   const [note, noteBox] = field('e-note', 'Note', { value: x.note || '', maxLength: 500, placeholder: 'Size, brand, color…' }, 'textarea');
   const [link, linkBox] = field('e-link', 'Link', { value: x.link || '', inputMode: 'url', maxLength: 2000, placeholder: 'Product page', autocapitalize: 'off' });
   const photoBox = h('div');
-  const photo = (url) => photoBox.replaceChildren(...real([url && h('img', { class: 'photo', src: url, alt: 'Photo of the item' }), h('div', { class: 'seg' }, btn(url ? 'Change photo' : '📷 Add a photo', () => $('snap').click(), ''), url && btn('Remove photo', () => { f.photo = picture = null; photo(); }, ''))]));
+  const photo = (url) => photoBox.replaceChildren(...real([url && h('img', { class: 'photo', src: url, alt: 'Photo of the item' }), h('div', { class: 'seg' }, btn(url ? 'Change photo' : '📷 Add a photo', () => $('snap').click(), ''), btn('🖼️ Find a photo', () => finder.open(), ''), url && btn('Remove photo', () => { f.photo = picture = null; photo(); }, ''))]));
+  const finder = photoFinder(() => name.value, (url) => { f.photo = newId(); picture = url; photo(url); });
   photo();
   if (x.photo) photos.get(x.photo).then((url) => { if (f.photo === x.photo && url) photo(url); }).catch(() => {});
   $('snap').onchange = async () => {
@@ -60,7 +61,7 @@ function editSheet(x) {
   };
   const toggle = (key, text) => btn(text, (e) => { f[key] = !f[key]; press(e.currentTarget, f[key]); }, '', { ariaPressed: String(!!f[key]) });
   const by = monthSelect('e-by', x.by);
-  const extra = h('div', { hidden: !(x.note || x.link || x.photo || x.steps?.length || x.nag) }, h3('Checklist'), stepBox, h('div', { class: 'with' }, stepIn, btn('Add', addStep)), noteBox, linkBox, h3('Photo'), photoBox,
+  const extra = h('div', { hidden: !(x.note || x.link || x.photo || x.steps?.length || x.nag) }, h3('Checklist'), stepBox, h('div', { class: 'with' }, stepIn, btn('Add', addStep)), noteBox, linkBox, h3('Photo'), photoBox, finder.box,
     h3('Extras'), h('div', { class: 'seg' }, toggle('fav', '⭐ Favorite'), !x.wish && toggle('nag', '🔔 Keep reminding')), !x.wish && muted('Keep reminding rings every 5 minutes after the set time, while ' + APP + ' is open.', 'margin-top:8px'),
     btn('📈 Buying pattern', () => patternSheet(x), 'btn solo'), !x.wish && btn('💫 Move to wishes', () => save({ wish: true, day: '', time: '', rep: '', nag: false, urgent: false, low: false, done: false, back: undefined }), 'btn solo'));
   const moreBtn = btn('More options', () => { extra.hidden = false; moreBtn.hidden = true; }, 'btn solo', { hidden: !extra.hidden });
@@ -92,7 +93,8 @@ function editSheet(x) {
   // Saves first, so nothing typed is lost; true when the sheet could be closed
   const first = async () => { await save(); return !err.textContent && !!get(x.id); };
   const find = !onWay(x) && !x.done && btn('🔎 Find it online', async () => { if (await first()) findSheet(get(x.id)); }, 'btn solo');
-  sheet(x.wish ? 'Edit wish' : 'Edit item', [onWay(x) && orderCard(x, first), nameBox, h('div', { class: 'two' }, qtyBox, priceBox), find, x.wish ? h('label', { class: 'f' }, 'When', by) : needs,
+  const findPic = !x.photo && btn('🖼️ Find a photo', () => { extra.hidden = false; moreBtn.hidden = true; finder.open(); }, 'btn solo');
+  sheet(x.wish ? 'Edit wish' : 'Edit item', [onWay(x) && orderCard(x, first), nameBox, h('div', { class: 'two' }, qtyBox, priceBox), find, findPic, x.wish ? h('label', { class: 'f' }, 'When', by) : needs,
     !x.wish && lists.length > 1 ? h('div', { class: 'two' }, groupBox, listBox) : groupBox, moreBtn, extra, err],
   [btn('🗑️', () => { const now = get(x.id); closeSheet(); if (now) discard(now); }, 'btn bin', { 'aria-label': 'Delete' }), btn('Cancel', closeSheet), btn('Save', () => save(), 'btn go')]);
   leave = () => save(); // nothing typed is lost by tapping outside; Cancel is there to drop it
@@ -395,7 +397,7 @@ async function takeText(text) {
   if (/MU[12]\.|"app"/.test(text)) { importSheet('That backup code is damaged or cut short. Nothing changed.'); return; }
   const found = split(text.replace(/^\s*(?:[•\-*–☐☑✓✅]|\d+[.)])\s*/gm, '')).slice(0, 200).map(parse).filter((x) => x.name);
   if (!found.length) { importSheet('I couldn’t find anything to add in that.'); return; }
-  sheet('Add ' + plural(found.length, 'thing') + '?', [muted('To ' + listName()), opts(found.slice(0, 30).map((x) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, GROUPS[groupOf(x)].emoji), h('b', { dir: 'auto' }, x.name), h('small', {}, x.qty && showQty(x.qty))))), found.length > 30 && muted('and ' + (found.length - 30) + ' more', 'margin-top:8px')],
+  sheet('Add ' + plural(found.length, 'thing') + '?', [muted('To ' + listName()), opts(found.slice(0, 30).map((x) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, emojiOf(x)), h('b', { dir: 'auto' }, x.name), h('small', {}, x.qty && showQty(x.qty))))), found.length > 30 && muted('and ' + (found.length - 30) + ' more', 'margin-top:8px')],
     [btn('Cancel', closeSheet), btn('Add them', () => { closeSheet(); feed(found); }, 'btn go')]);
 }
 $('paste').onclick = async () => {
@@ -445,6 +447,6 @@ function previewSheet(raw) {
     toast(add.length ? 'Brought in ' + plural(add.length, 'item') : 'Everything in there is already here');
   };
   sheet('Bring this in?', [muted('It adds what’s missing and never replaces what’s here.'), big(add.length, add.length === 1 ? 'new item' : 'new items', [plural(b.bought.length, 'thing') + ' in the bought history', b.game && 'Level ' + levelOf(b.game.xp) + ', ' + plural(Object.keys(b.game.badges).length, 'badge')]),
-    add.length > 0 && h('div', { style: 'margin-top:12px' }, opts(add.slice(0, 8).map(([, d]) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, GROUPS[groupOf(d)].emoji), h('b', { dir: 'auto' }, d.name))), add.length > 8 && h('div', { class: 'opt' }, 'and ' + (add.length - 8) + ' more')))],
+    add.length > 0 && h('div', { style: 'margin-top:12px' }, opts(add.slice(0, 8).map(([, d]) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, emojiOf(d)), h('b', { dir: 'auto' }, d.name))), add.length > 8 && h('div', { class: 'opt' }, 'and ' + (add.length - 8) + ' more')))],
   [btn('Cancel', closeSheet), btn('Import', take, 'btn go')]);
 }

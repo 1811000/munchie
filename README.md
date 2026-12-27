@@ -10,9 +10,11 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `parse.js`: turns "eggs x12 tomorrow at 6pm" into an item
 - `monster.js`: Munchie, outfits, levels and badges
 - `core.js`: storage, photos, pop-ups, sounds, finishing an item
+- `pictures.js`: the emoji for each thing, by its English or Arabic name
 - `list.js`: the list, swipes, adding, and the Plan, Wishes and Munchie pages
 - `stores.js`: online stores, and orders on the way
 - `smart.js`: Smart add, which sends a spoken sentence to an AI and shows what it understood
+- `findphoto.js`: Find a photo, which searches the web for a picture of an item
 - `sheets.js`: every pop-up, from editing to backup
 - `start.js`: reminders, daily cards, updates, start-up
 - `cal.html`: hands a reminder to the iPhone calendar
@@ -20,7 +22,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 
 ## How it runs
 
-GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. There is no sign-in and no server: the list is kept in `localStorage` on the device, so nobody else can see it (except what Smart add sends, see below), it doesn't sync, and clearing the site's data erases it. People have real lists saved, so every change must keep loading what is already there.
+GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. There is no sign-in and no server: the list is kept in `localStorage` on the device, so nobody else can see it (except what Smart add and Find a photo send, see below), it doesn't sync, and clearing the site's data erases it. People have real lists saved, so every change must keep loading what is already there.
 
 | Key in `localStorage` | Holds |
 |---|---|
@@ -44,6 +46,10 @@ Photos are small JPEGs in IndexedDB (`munchie`, store `photos`). A backup file c
 
 The microphone can use an AI to understand whole sentences. It runs on the same Cloudflare Worker as Daily Joy, at `/shop`; the code and set-up steps are in https://github.com/1811000/daily-joy/tree/main/push-server. No key belongs in this repo. The Worker gets the spoken sentence, the time, and the names, amounts and days of up to 60 open items, and stores only a daily counter. Without it, `parse.js` reads the words. Either way, when the person stops talking the app shows what it understood, and saves it after one tap. Typed text never leaves the phone.
 
+## Find a photo
+
+In the Edit sheet, Find a photo sends the words searched for to the same Worker, at `/photo`. The Worker asks SerpApi for images (Google, country Egypt) with a key kept as the Worker secret `SERPAPI_KEY`, and sends back up to six small pictures. The one tapped is saved on the phone like any other photo. The free SerpApi plan allows 250 searches a month.
+
 ## Release
 
 1. Raise the number in `<meta name="version">` and in every `?v=` in `index.html`, and `V` in `sw.js`. All must match.
@@ -59,7 +65,9 @@ python tests/test_list.py     # list, adding, editing, swipes
 python tests/test_plan.py     # days, repeats, wishes, trips, levels
 python tests/test_moving.py   # an old saved list, backup, updates
 python tests/test_orders.py   # online stores and orders on the way
+python tests/test_pictures.py # the right emoji, while typing and in the list
 python tests/test_touch.py    # real finger movements: sheets and swipes
+python tests/test_findphoto.py # finding a photo, with a pretend search
 python tests/test_smart.py    # Smart add, with a pretend AI
 ```
 

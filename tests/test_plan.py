@@ -18,7 +18,7 @@ with app() as p:
     g.evaluate('document.querySelectorAll("dialog[open]").forEach(d => d.close()); parties.length = 0')
     g.click('[data-v=plan]'); assert 'Comes back' in g.inner_text('#v-plan'); g.click('[data-v=list]')
     g.locator('#filters').get_by_text('Bought').click(); g.click('#clear'); assert 'coffee' in saved(g) and 'jam' not in saved(g)
-    data = g.evaluate('({...localStorage})'); data = {k[8:]: v for k, v in data.items()}
+    data = g.evaluate('({...localStorage})'); data = {**{k[8:]: v for k, v in data.items()}, 'month': '2026-12'}  # the recap of December has been seen, so it does not open in between
     g = p.open(data, at='2027-01-03T10:00:00+02:00'); c = saved(g)['coffee']; eq((c['done'], c['day'], c['rep'], 'back' in c), (False, '2027-01-03', 'd7', False))
     # leftovers
     assert '2 things' in g.inner_text('#late'); g.click('#late'); tap(g, 'All to today'); eq(saved(g)['eggs']['day'], '2027-01-03'); assert not g.is_visible('#late')
