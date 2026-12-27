@@ -1,6 +1,6 @@
 // Network first, so updates arrive; the saved copy opens the app offline.
 // V is the app's version: raise it together with the numbers in index.html (see README.md).
-const V = 16, CACHE = 'munchie-v' + V;
+const V = 17, CACHE = 'munchie-v' + V;
 const FILES = ['./', ...['styles.css', 'words.js', 'pictures.js', 'parse.js', 'pal.js', 'core.js', 'list.js', 'smart.js', 'findphoto.js', 'sheets.js', 'stores.js', 'basket.js', 'start.js'].map((f) => f + '?v=' + V), 'cal.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
