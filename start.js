@@ -67,7 +67,7 @@ function wrapCard(live) {
 /* ---------- Welcome ---------- */
 const TOUR = [
   ['Drop in a thought', 'Type it the way you’d say it: “eggs x12 tomorrow”, “coffee every 2 weeks”, “mug 150 EGP”.', 'open'],
-  ['Swipe or tap', 'Swipe left when you’ve bought it, right when you need it now. Tap its name to change it.', ''],
+  ['Swipe or tap', 'Tap the circle when you’ve bought it. Swipe left to delete it, right when you need it now. Tap its name to change it.', ''],
   ['Off to the store', 'Tap Shop and everything pops up as a big picture. Tap one when it’s in your basket. Things for one day live in Wishes.', ''],
   ['Watch me grow', 'Everything you buy earns XP. Level up and I hatch, grow and get new outfits.', 'happy']
 ];

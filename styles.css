@@ -132,7 +132,7 @@ main { padding:0 14px; display:flex; flex-direction:column; gap:10px; margin-top
 #list, .items { display:flex; flex-direction:column; gap:8px }
 .head { padding:8px 4px 0; font-size:calc(14.5px*var(--k)); font-weight:800; color:var(--sub) } .head button { width:100%; min-height:36px; text-align:start }
 .item { position:relative; border-radius:18px; overflow:hidden; box-shadow:var(--shadow); background:var(--card) }
-.swipe { position:absolute; inset:0; display:flex; align-items:center; padding:0 18px; font-weight:800; color:#fff; visibility:hidden } .right .swipe { visibility:visible; background:#B3301A } .left .swipe { visibility:visible; background:#17733E; justify-content:flex-end }
+.swipe { position:absolute; inset:0; display:flex; align-items:center; padding:0 18px; font-weight:800; color:#fff; visibility:hidden } .right .swipe { visibility:visible; background:#A8500A } .left .swipe { visibility:visible; background:#C0261C; justify-content:flex-end }
 .row { position:relative; display:flex; align-items:center; gap:4px; padding:6px 12px 6px 4px; background:var(--card); touch-action:pan-y; user-select:none; -webkit-user-select:none }
 .new .row { animation:new 1.5s } @keyframes new { 0%,60% { background:var(--soft) } }
 .tick { flex:none; width:48px; height:48px; display:grid; place-items:center } .tick i { width:29px; height:29px; border-radius:50%; border:2.5px solid color-mix(in srgb,var(--c) 70%,var(--card)); background:color-mix(in srgb,var(--c) 10%,transparent); display:grid; place-items:center; font-style:normal; font-size:16px; font-weight:900; color:transparent }

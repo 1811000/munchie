@@ -50,7 +50,7 @@ with app() as p:
           c.setPointerCapture = () => {}; const e = (t, x) => c.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: 9, pointerType: 'touch', isPrimary: true, bubbles: true }));
           e('pointerdown', 200); for (let i = 1; i < 9; i++) e('pointermove', 200 + dx * i / 8); e('pointerup', 200 + dx) }''', [name, dx])
     swipe('Pasta', 140); assert saved(g)['Pasta']['urgent']
-    swipe('Pasta', -140); assert saved(g)['Pasta']['done']
+    swipe('Pasta', -140); assert 'Pasta' not in saved(g); g.locator('#toast button').click(); row(g, 'Pasta').locator('.tick').click(); assert saved(g)['Pasta']['done']
     swipe('Plain', -30); assert not saved(g)['Plain']['done'], 'a short swipe does nothing'
 
     # editing keeps what it doesn't show, and says what's wrong

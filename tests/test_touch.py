@@ -31,8 +31,13 @@ with app() as p:
     # what was typed is kept
     g.fill('#sheet input', 'Oat milk'); x, y = middle('#sheet h2'); drag(x, y, 0, 200); assert not is_open(); assert 'Oat milk' in saved(g)
 
-    # rows: left is bought, right is need it now, down scrolls
-    x, y = middle('#list .item:has-text("Eggs") .name'); drag(x + 60, y, -200, 4, 8); assert saved(g)['Eggs']['done']
+    # rows: left deletes (with undo), right is need it now; a short pull or the tick does not delete
+    x, y = middle('#list .item:has-text("Eggs") .name'); drag(x + 60, y, -60, 4, 30); assert 'Eggs' in saved(g)
+    drag(x + 60, y, -200, 4, 8); assert 'Eggs' not in saved(g); assert 'Deleted Eggs' in g.inner_text('#toast'); g.locator('#toast button').click(); assert not saved(g)['Eggs']['done']
+    g.locator('#list .item:has-text("Eggs") .tick').click(); assert saved(g)['Eggs']['done']
     x, y = middle('#list .item:has-text("Oat milk") .name'); drag(x, y, 200, 4, 8); assert saved(g)['Oat milk']['urgent']
+    # with motion the row glides out first, also a bought one
+    g = p.open({'items': [['a', {'name': 'Milk', 'done': False, 'at': now()}], ['b', {'name': 'Eggs', 'done': True, 'at': now()}]], 'fold': 'off'}, is_mobile=True, reduced_motion='no-preference'); c = g.context.new_cdp_session(g); g.wait_for_timeout(1300)
+    for n in ('Milk', 'Eggs'): x, y = middle(f'#list .item:has-text("{n}") .name'); drag(x + 60, y, -200, 4, 8); g.wait_for_timeout(250); assert n not in saved(g), n
     eq(p.errors, [])
 print('touch ok')
