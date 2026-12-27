@@ -11,6 +11,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `monster.js`: Munchie, outfits, levels and badges
 - `core.js`: storage, photos, pop-ups, sounds, finishing an item
 - `list.js`: the list, swipes, adding, and the Plan, Wishes and Munchie pages
+- `hear.js`: the microphone that works out by itself if you speak Arabic or English
 - `smart.js`: Smart add, which sends a spoken sentence to an AI and shows what it understood
 - `sheets.js`: every pop-up, from editing to backup
 - `start.js`: reminders, daily cards, updates, start-up
@@ -32,6 +33,7 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 | `munchie-game`, `munchie-wear` | points and badges, and the outfit |
 | `munchie-trip` | a shopping trip in progress |
 | `munchie-name`, `-theme`, `-mode`, `-text`, `-sound`, `-money` | settings |
+| `munchie-voice`, `-tongue` | a fixed voice language, if one was chosen, and the choice from before version 7 |
 | `munchie-smart`, `-smartnote`, `-code` | Smart add on or off, its first-use note, and a random code for its daily limit |
 | `munchie-fired`, `-backed`, `-weekend` and similar | reminders and cards already shown |
 
@@ -39,7 +41,11 @@ Photos are small JPEGs in IndexedDB (`munchie`, store `photos`). A backup file c
 
 ## Smart add
 
-The microphone can use an AI to understand whole sentences. It runs on the same Cloudflare Worker as Daily Joy, at `/shop`; the code and set-up steps are in https://github.com/1811000/daily-joy/tree/main/push-server. No key belongs in this repo. The Worker gets the spoken sentence, the time, and the names, amounts and days of up to 60 open items, and stores only a daily counter. Without it, `parse.js` reads the words. Either way, when the person stops talking the app shows what it understood, and saves it after one tap. Typed text never leaves the phone.
+The microphone can use an AI to understand whole sentences. It runs on the same Cloudflare Worker as Daily Joy, at `/shop`; the code and set-up steps are in https://github.com/1811000/daily-joy/tree/main/push-server. No key belongs in this repo. The Worker gets the spoken sentence, the time, and the names, amounts and days of up to 60 open items, and stores only a daily counter. What is said in Arabic comes back in English.
+
+The browser's own voice typing has to be told the language first. So `hear.js` records the sentence until you stop talking (30 seconds at most) and sends it as a small WAV file to `/hear`, which finds out the language and returns the words. The recording is not kept. The browser's voice typing is still used when a language was chosen in More settings, when Smart add is off, and when the server can't listen.
+
+Without the server, `parse.js` reads the words. Either way, when the person stops talking the app shows what it understood, and saves it after one tap. Typed text never leaves the phone.
 
 ## Release
 
@@ -55,6 +61,7 @@ python tests/test_words.py    # understanding what is typed
 python tests/test_list.py     # list, adding, editing, swipes
 python tests/test_plan.py     # days, repeats, wishes, trips, levels
 python tests/test_moving.py   # an old saved list, backup, updates
+python tests/test_hear.py     # the microphone, with a pretend voice and server
 python tests/test_smart.py    # Smart add, with a pretend AI
 ```
 

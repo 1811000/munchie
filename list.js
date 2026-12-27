@@ -286,22 +286,26 @@ new IntersectionObserver(([e]) => {
 const Ears = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SPOKEN = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
 const spoken = (s) => s.replace(/[.؟?]+$/, '').replace(/\s+(?:and then|and also|and|then|comma)\s+/gi, ', ').replace(/(^|, )(\w+)(?= \S)/g, (m, a, w) => SPOKEN[w.toLowerCase()] ? a + SPOKEN[w.toLowerCase()] : m);
+const byItself = () => canRecord && smartOn() && !smartDown && !hearDown && navigator.onLine !== false && !store.get('voice'); // the server listens, and knows Arabic from English
 const mics = document.querySelectorAll('.mic');
 let ears = null;
 function stopEars() { if (ears) { const e = ears; ears = null; e.abort(); mics.forEach((m) => press(m, false)); } }
 for (const mic of mics) {
   mic.innerHTML = ICON.mic;
-  mic.hidden = !Ears;
+  mic.hidden = !Ears && !canRecord;
   mic.onclick = () => {
     if (ears) { ears.stop(); return; }
-    if (smartOn() && !store.get('smartnote')) { smartNote(mic.onclick); return; }
-    const before = $('new').value.trim().replace(/[,،]$/, ''), me = ears = new Ears();
+    if (smartOn() && store.get('smartnote') !== '2') { smartNote(mic.onclick); return; }
+    if (!byItself() && !Ears) { say('I can’t listen right now. Try the microphone on your keyboard.'); return; }
+    const waiting = () => $('new').value.trim().replace(/[,،]$/, ''), own = !byItself(), me = ears = own ? new Ears() : new Recorder();
+    let before = waiting();
     let heard = '', trouble = '', quiet;
-    const stopIn = (ms) => { clearTimeout(quiet); quiet = setTimeout(() => { if (ears === me) me.stop(); }, ms); }; // iPhone keeps listening otherwise
-    me.lang = store.get('tongue') || navigator.language || 'en-US';
+    const stopIn = (ms) => { clearTimeout(quiet); if (own) quiet = setTimeout(() => { if (ears === me) me.stop(); }, ms); }; // iPhone keeps listening otherwise
+    me.lang = store.get('voice') || store.get('tongue') || navigator.language || 'en-US';
     me.interimResults = true;
-    me.onresult = (e) => { stopIn(2000); heard = [...e.results].map((x) => x[0].transcript).join(' '); typed([before, spoken(tidy(heard))].filter(Boolean).join(', ').slice(0, 2000)); };
+    me.onresult = (e) => { stopIn(2000); if (!own) before = waiting(); heard = [...e.results].map((x) => x[0].transcript).join(' '); typed([before, spoken(tidy(heard))].filter(Boolean).join(', ').slice(0, 2000)); };
     me.onerror = (e) => { trouble = e.error; };
+    me.onsend = () => { mics.forEach((m) => press(m, false)); say('Let me think…'); };
     me.onend = async () => {
       clearTimeout(quiet);
       if (ears !== me) return;
@@ -317,6 +321,7 @@ for (const mic of mics) {
         rest();
         if (list.length) smartSheet(list);
       }
+      else if (trouble === 'busy') say(Ears ? 'My ears are tired. Say that once more?' : 'I can’t listen right now. Try the microphone on your keyboard.');
       else if (/not-allowed|service|language|network/.test(trouble)) { say('I can’t listen here. Try the microphone on your keyboard.'); mic.parentNode.querySelector('input').focus(); }
       else say('I didn’t catch that. Try again?');
     };
