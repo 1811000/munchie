@@ -66,7 +66,7 @@ function editSheet(x) {
   const moreBtn = btn('More options', () => { extra.hidden = false; moreBtn.hidden = true; }, 'btn solo', { hidden: !extra.hidden });
 
   async function save(over = {}) {
-    const now = get(x.id), n = tidy(name.value), typedLink = link.value.trim(), url = safeLink(typedLink), p = price.value.trim(), q = tidy(qty.value);
+    const now = get(x.id), n = tidy(name.value), typedLink = link.value.trim(), url = safeLink(typedLink), p = price.value.trim(), q = tidy(qty.value).slice(0, 20);
     const stop = (text, el) => { err.textContent = text; el.focus(); };
     if (!now) { closeSheet(); return; }
     if (!n) return stop('It needs a name.', name);
@@ -76,6 +76,7 @@ function editSheet(x) {
     if (picture) { try { await photos.put(f.photo, picture); } catch { err.textContent = 'I couldn’t save the photo. There may not be enough space.'; return; } }
     const y = { ...now, name: n, qty: q === '1' ? '' : q, price: toPrice(p), note: note.value.trim(), link: url, photo: f.photo, urgent: f.urgent, low: f.low, day: f.day, time: f.time, rep: f.rep, nag: f.nag, steps: f.steps,
       cat: group.value !== f.group ? group.value : now.cat, list: listField(list.value), by: x.wish ? by.value : undefined, ...over };
+    if ((y.day || '') !== (now.day || '') || (y.rep || '') !== (now.rep || '')) y.date = undefined;
     if (y.done && y.rep !== now.rep) y.back = y.rep ? nextTime(y.rep, y.day || today()) : undefined;
     remember(n, { cat: y.cat, price: y.price, note: y.note, link: y.link, photo: y.photo, ...(f.fav !== isFav(n) && { fav: f.fav }) });
     closeSheet();
@@ -404,7 +405,7 @@ function clean(b) { // nothing in a backup is trusted: every value is checked be
   const pics = Object.entries(isObj(b.photos) ? b.photos : {}).filter(([k, url]) => id(k) && one(url, (u) => /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(u))), have = new Set(pics.map(([k]) => k));
   const extra = (x) => ({ cat: cat(x.cat), price: amount(x.price), note: text(x.note, 500), link: safeLink(text(x.link, 2000)), photo: have.has(x.photo) || photoCache.has(x.photo) ? x.photo : '' });
   const item = (d) => data({ ...extra(d), name: tidy(text(d.name)), done: d.done === true, at: time(d.at) || Date.now(), asked: time(d.asked), qty: text(d.qty, 20), urgent: d.urgent === true, low: d.low === true, nag: d.nag === true, wish: d.wish === true, list: id(d.list),
-    day: one(d.day, isDay), time: one(d.time, isTime), rep: one(d.rep, isRep), back: isRep(d.rep) ? one(d.back, isDay) : '', by: one(d.by, (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v)), steps: arr(d.steps).filter((s) => text(s?.t)).slice(0, 30).map((s) => ({ t: text(s.t), d: s.d === true })) });
+    day: one(d.day, isDay), time: one(d.time, isTime), rep: one(d.rep, isRep), back: isRep(d.rep) ? one(d.back, isDay) : '', date: isRep(d.rep) && d.date >= 1 && d.date <= 31 ? Math.floor(d.date) : 0, by: one(d.by, (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v)), steps: arr(d.steps).filter((s) => text(s?.t)).slice(0, 30).map((s) => ({ t: text(s.t), d: s.d === true })) });
   return {
     pics,
     items: arr(b.items).filter((x) => Array.isArray(x) && id(x[0]) && text(x[1]?.name)).map(([k, d]) => [k, item(d)]),

@@ -35,14 +35,24 @@ const ICON = {
 };
 
 /* ---------- Saved things (README.md lists every key) ---------- */
-let all = new Map(store.json('items', Array.isArray, []));
-const waiting = store.json('pending', Array.isArray, []); // earlier versions kept unsaved changes apart
+// What can't be read is left out, never allowed to stop the app from opening; the untouched text stays in 'damaged'.
+const named = (x) => isObj(x) && typeof x.name === 'string' && !!x.name.trim(), pairs = (l) => l.filter((e) => Array.isArray(e) && typeof e[0] === 'string' && named(e[1]));
+const readItems = () => new Map(pairs(store.json('items', Array.isArray, [])).map(([id, d]) => [id, mend(d)]));
+function mend(d) {
+  const x = { ...d, at: Number.isFinite(d.at) ? d.at : Date.now() }, fits = { day: isDay, back: isDay, time: isTime, rep: isRep, price: Number.isFinite, date: Number.isFinite, steps: (l) => Array.isArray(l) && l.every((s) => typeof s?.t === 'string') };
+  for (const k of ['cat', 'qty', 'note', 'link', 'photo', 'list', 'by']) fits[k] = (v) => typeof v === 'string';
+  for (const k in fits) if (x[k] !== undefined && !fits[k](x[k])) delete x[k];
+  return x;
+}
+let all = readItems();
+if (store.get('items') && all.size !== store.json('items', Array.isArray, 0).length) store.set('damaged', store.get('items'));
+const waiting = store.json('pending', Array.isArray, []).filter((e) => Array.isArray(e) && typeof e[0] === 'string' && (!e[1] || named(e[1]))); // earlier versions kept unsaved changes apart
 if (waiting.length) {
   for (const [id, d] of waiting) d ? all.set(id, d) : all.delete(id);
   if (store.set('items', JSON.stringify([...all]))) store.set('pending', '[]');
 }
 const firstRun = !all.size && !store.get('history');
-const FIELDS = ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'nag', 'steps', 'wish', 'by'];
+const FIELDS = ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'nag', 'steps', 'wish', 'by', 'date'];
 const data = (x) => {
   const d = { name: x.name, done: !!x.done, at: x.at };
   for (const k of FIELDS) if (Array.isArray(x[k]) ? x[k].length : x[k]) d[k] = x[k];
@@ -51,11 +61,15 @@ const data = (x) => {
 const get = (id) => all.has(id) ? { id, ...all.get(id) } : null;
 const items = () => [...all].map(([id, d]) => ({ id, ...d })).sort((a, b) => b.at - a.at);
 
-let past = new Map(store.json('history', Array.isArray, [])); // by lower-case name: { name, n: times fed, fav, cat, price, note, link, photo }
+const readPast = () => new Map(pairs(store.json('history', Array.isArray, [])));
+let past = readPast(); // by lower-case name: { name, n: times fed, fav, cat, price, note, link, photo }
 if (!store.get('history')) for (const x of items()) past.set(keyOf(x.name), { name: x.name, n: 1 });
-let bought = store.json('bought', Array.isArray, []); // { id, name, at, qty, cost, cat, wish }
-let removed = store.json('removed', Array.isArray, []).filter((r) => r?.item && Date.now() - r.at < 30 * DAY);
-let lists = store.json('lists', (l) => Array.isArray(l) && l.some((x) => x.id === 'main'), [{ id: 'main', name: 'My list' }]);
+const readBought = () => store.json('bought', Array.isArray, []).filter((b) => named(b) && Number.isFinite(b.at));
+let bought = readBought(); // { id, name, at, qty, cost, cat, wish }
+const readRemoved = () => store.json('removed', Array.isArray, []).filter((r) => named(r?.item) && Date.now() - r.at < 30 * DAY);
+let removed = readRemoved();
+const readLists = () => store.json('lists', (l) => Array.isArray(l) && l.every(named) && l.some((x) => x.id === 'main'), [{ id: 'main', name: 'My list' }]);
+let lists = readLists();
 let current = lists.some((l) => l.id === store.get('current')) ? store.get('current') : 'main';
 const keep = {
   past: () => store.set('history', JSON.stringify([...past])),
@@ -98,7 +112,7 @@ const groupOf = (x) => Object.hasOwn(GROUPS, x.cat || '') ? x.cat : guess(x.name
 const inCairo = /Cairo/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
 const money = () => store.get('money') ?? (inCairo ? 'EGP' : '');
 const cash = (n) => (n.toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' ' + money()).trim();
-const count = (qty) => /^\d+$/.test(latin(qty || '')) ? +latin(qty) : 1; // "2" multiplies a price, "2 kg" does not
+const count = (qty) => /^\d+$/.test(latin(qty || '')) ? Math.min(+latin(qty), 9999) : 1; // "2" multiplies a price, "2 kg" does not
 const cost = (x) => Math.round((x.price || 0) * count(x.qty) * 100) / 100;
 const sum = (l, f) => Math.round(l.reduce((s, x) => s + (f(x) || 0), 0) * 100) / 100;
 const showQty = (q) => /^\d+$/.test(latin(q)) ? '×' + q : q;
@@ -353,8 +367,9 @@ function setDone(x, done) {
   const line = { id: x.id, name: x.name, at: Date.now(), cat: groupOf(x), ...(x.qty && { qty: x.qty }), ...(cost(x) && { cost: cost(x) }), ...(x.wish && { wish: true }) };
   bought = [...bought, line];
   keep.bought();
-  const back = x.rep ? nextTime(x.rep, x.day || today()) : undefined;
-  const unbuy = patch(x, { done, back });
+  const from = x.day || today(), date = x.rep?.[0] === 'm' ? x.date || fromKey(from).getDate() : undefined; // the date a monthly thing belongs to
+  const back = x.rep ? nextTime(x.rep, from, date) : undefined;
+  const unbuy = patch(x, { done, back, date });
   // Each thing pays once; emptying a list of three or more pays extra once a day
   const mates = items().filter((y) => !y.wish && listOf(y) === listOf(x)), once = x.id + '|' + x.at, sweepKey = 'clear|' + listOf(x) + '|' + today();
   const fresh = !game.paid[once], sweep = !x.wish && mates.length >= 3 && mates.every((y) => y.done) && !game.paid[sweepKey];

@@ -136,4 +136,8 @@ setTimeout(tick, 1500);
 setInterval(lookForUpdate, 15 * 60000);
 lookForUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); lookForUpdate(); setTimeout(prompts, 600); } });
-addEventListener('storage', (e) => { if (e.key === 'munchie-items') { all = new Map(store.json('items', Array.isArray, [])); render(); } });
+// The app is open twice (two browser tabs): what the other one saved is read again, so neither writes over it
+addEventListener('storage', (e) => {
+  const read = { items: () => all = readItems(), history: () => past = readPast(), bought: () => bought = readBought(), removed: () => removed = readRemoved(), lists: () => lists = readLists(), game: () => game = cleanGame(store.json('game', isObj, game)) }[e.key?.replace('munchie-', '')];
+  if (read) { read(); render(); }
+});
