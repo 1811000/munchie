@@ -7,6 +7,9 @@
 <meta name="claude:search" content="A playful shopping list app. Type anything you need to buy and feed it to Munchie, a round red monster who eats it and keeps it on a list. Tick, edit, delete, undo and clear items. Yellow phone-sized screen with a cream list below. Also called a grocery list, shopping tracker or quick capture list.">
 <meta name="apple-mobile-web-app-title" content="Munchie">
 <meta name="theme-color" content="#FFC629">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
 <style>
 :root{color-scheme:light;--sun:#FFC629;--ink:#2A1238;--cream:#FFF3D1;--red:#E8432E;--fun:'Lilita One',Impact,sans-serif}
@@ -124,7 +127,7 @@ async function flush() {
     }
     status('');
   } catch {
-    status('Not saved to your account yet. I’m keeping it on this device and trying again.');
+    status(window.claude ? 'Not saved to your account yet. I’m keeping it on this device and trying again.' : 'I can’t save on this device. Check that private browsing is off and there’s free space.');
     retry = setTimeout(flush, 5000);
   }
   busy = false;
@@ -238,15 +241,35 @@ $('clear').onclick = () => {
 };
 
 render();
+// Hosted outside claude.ai: no sign-in, the list lives in this browser.
+function onDevice() {
+  const key = 'munchie-items';
+  const read = () => new Map(JSON.parse(localStorage.getItem(key) || '[]'));
+  const write = (id, d) => {
+    const all = read();
+    d ? all.set(id, d) : all.delete(id);
+    localStorage.setItem(key, JSON.stringify([...all]));
+  };
+  saved = read();
+  col = { doc: (id) => ({ set: async (d) => write(id, d), delete: async () => write(id, null) }) };
+  loaded = true;
+  clearTimeout(slow);
+  render();
+  flush();
+  addEventListener('storage', (e) => { if (e.key === key) { saved = read(); render(); } });
+  navigator.storage?.persist?.().catch(() => {});
+  if (location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => {});
+}
 const slow = setTimeout(() => {
   if (!loaded) $('note').textContent = 'Your saved list is taking a while. You can still feed me, and I’ll save it when I can.';
 }, 10000);
 const failed = () => {
   clearTimeout(slow);
   if (!loaded) $('note').textContent = 'I couldn’t open your saved list.';
-  status('I can’t reach your saved list. New items stay on this device for now. Check that you’re signed in to Claude, then reopen me.');
+  status(!window.claude ? 'I can’t open the list saved on this device.' : 'I can’t reach your saved list. New items stay on this device for now. Check that you’re signed in to Claude, then reopen me.');
 };
 (async () => {
+  if (!window.claude && !/claude/.test(location.hostname)) { onDevice(); return; }
   const db = await window.claude?.use('db');
   if (!db) { failed(); return; }
   col = db.collection('items');
