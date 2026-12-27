@@ -8,13 +8,13 @@ const KNOWN_STORES = [
 ];
 const APPS = /iPhone|iPad|iPod/.test(navigator.userAgent) ? { Talabat: 'talabat://' } : {}; // opens the app itself; the address comes from Talabat's own pages, which give none for a search
 const isStore = (s) => named(s) && typeof s.url === 'string' && /^https:/.test(safeLink(s.url.replace('{q}', 'x')));
-const SELLS = { food: '🥕 Groceries', rest: '🛍️ Other things', '': 'Everything' };
+const SELLS = { food: '🥕 Daily shopping', rest: '🛍️ Other things', '': 'Everything' };
 const readStores = () => store.json('stores', (l) => Array.isArray(l) && l.every(isStore), KNOWN_STORES.slice(0, 2)).filter((s) => !s.url.startsWith('https://www.noon.com/egypt-en/search/')) // version 8 started with Noon, which was not wanted
   .map((s) => ({ ...s, sells: Object.hasOwn(SELLS, s.sells ?? '?') ? s.sells : KNOWN_STORES.find((k) => k.name === s.name)?.sells || '' }));
 let stores = readStores(); // the first one is the favorite
 const keepStores = () => { store.set('stores', JSON.stringify(stores)); render(); };
-const storesFor = (x) => { // groceries go to grocery stores and the rest to the others; with no such store, all of them
-  const kind = groupOf(x) === 'food' ? 'food' : 'rest', fit = stores.filter((s) => !s.sells || s.sells === kind);
+const storesFor = (x) => { // food, care and cleaning go to the daily stores and the rest to the others; with no such store, all of them
+  const kind = isDaily(groupOf(x), x.name) ? 'food' : 'rest', fit = stores.filter((s) => !s.sells || s.sells === kind);
   return fit.length ? fit : stores;
 };
 const storeLink = (s, x) => APPS[s.name] || s.url.replace('{q}', encodeURIComponent(x.name));
@@ -29,11 +29,11 @@ function openStore(s, x) {
   navigator.clipboard?.writeText(x.name).then(() => toast('“' + x.name + '” is copied. Paste it in ' + s.name + '’s search.'), () => {});
 }
 function findSheet(x) {
-  const list = storesFor(x), food = groupOf(x) === 'food';
-  const swap = list.length < stores.length && btn(food ? 'Not groceries?' : 'Is it groceries?', () => { // wrong guess: correcting it changes the group of the item too
+  const list = storesFor(x), daily = isDaily(groupOf(x), x.name), other = stores.find((s) => !list.includes(s));
+  const swap = other && btn('Find it on ' + other.name + ' instead', () => { // wrong guess: correcting it changes the group of the item too
     const y = get(x.id);
     if (!y) return;
-    patch(y, { cat: food ? 'web' : 'food' });
+    patch(y, { cat: isDaily(guess(y.name), y.name) !== daily ? undefined : daily ? 'web' : 'food' });
     findSheet(get(x.id));
   }, 'btn solo');
   const go = (s, i) => h('a', { class: 'opt', href: storeLink(s, x), target: APPS[s.name] ? null : '_blank', rel: 'noopener noreferrer', onclick: () => openStore(s, x) },
@@ -53,7 +53,7 @@ function storesSheet(x) {
     add({ name, url: 'https://www.google.com/search?q=' + encodeURIComponent('site:' + at + ' ') + '{q}', sells: '' }); // works for any store: Google searches just that site
   };
   const missing = KNOWN_STORES.filter((k) => !stores.some((s) => s.name === k.name));
-  sheet('Your stores', [muted('Tap a store to make it your favorite. The button beside it says what it is for: 🥕 groceries, 🛍️ other things, or both.', 'margin-bottom:10px'),
+  sheet('Your stores', [muted('Tap a store to make it your favorite. The button beside it says what it is for: 🥕 food, care and cleaning, 🛍️ other things, or both.', 'margin-bottom:10px'),
     stores.length > 0 && opts(stores.map((s, i) => h('div', { class: 'opt', style: 'padding:0 6px 0 0' },
       opt(i ? '🏬' : '⭐', s.name, '', () => { stores = [s, ...stores.filter((y) => y !== s)]; keepStores(); storesSheet(x); }, { ariaPressed: String(!i), 'aria-label': s.name + (i ? ', make it your favorite' : ', your favorite') }),
       btn(s.sells ? SELLS[s.sells].split(' ')[0] : '🥕🛍️', () => { const k = Object.keys(SELLS); stores = stores.map((y) => y === s ? { ...s, sells: k[(k.indexOf(s.sells) + 1) % k.length] } : y); keepStores(); storesSheet(x); }, 'btn', { 'aria-label': s.name + ' sells ' + SELLS[s.sells] + ', change' }),

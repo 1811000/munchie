@@ -67,8 +67,12 @@ with app() as p:
     g = p.open({'items': [item('a', 'Rice'), item('b', 'Lamp'), item('c', 'لبن'), item('d', 'Zorp'), item('e', 'Rice cooker')]}, at=AT)
     shown = lambda i: (g.evaluate('(i) => findSheet(get(i))', i), g.locator('#sheet a.opt b').all_inner_texts())[1]
     eq([shown(i) for i in 'abcde'], [['Talabat'], ['Amazon.eg'], ['Talabat'], ['Amazon.eg'], ['Amazon.eg']])
-    shown('d'); tap(g, 'Is it groceries?'); eq(g.locator('#sheet a.opt b').all_inner_texts(), ['Talabat']); eq(saved(g)['Zorp']['cat'], 'food')
-    tap(g, 'Not groceries?'); eq(g.locator('#sheet a.opt b').all_inner_texts(), ['Amazon.eg'])
+    shown('d'); tap(g, 'Find it on Talabat instead'); eq(g.locator('#sheet a.opt b').all_inner_texts(), ['Talabat']); eq(saved(g)['Zorp']['cat'], 'food')
+    tap(g, 'Find it on Amazon.eg instead'); eq(g.locator('#sheet a.opt b').all_inner_texts(), ['Amazon.eg'])
+    talabat = 'shampoo|toothpaste|diapers|tissues|perfume|detergent|dish soap|toilet paper|paper towels|trash bags|sponge|glass cleaner|Persil|شامبو|مسحوق غسيل|مناديل|كلور|صابون مواعين|لبن'.split('|')
+    amazon = 'lamp|pan|chair|towel|vacuum cleaner|batteries|headphones|phone case|rice cooker|desk|book|لمبة|حلة|سماعات|شاحن'.split('|')
+    where = lambda n: g.evaluate('(n) => storesFor({ name: n }).map((s) => s.name).join()', n)
+    eq([n for n in talabat if where(n) != 'Talabat'], []); eq([n for n in amazon if where(n) != 'Amazon.eg'], [])
     shown('a'); tap(g, '📦 I ordered it'); eq(g.locator('#sheet [aria-pressed=true]').first.inner_text(), 'Talabat'); tap(g, 'Cancel')
     g.evaluate('storesSheet(get("a"))'); tap(g, 'Amazon.eg sells 🛍️ Other things, change'); tap(g, 'Done'); eq(g.locator('#sheet a.opt b').all_inner_texts(), ['Amazon.eg', 'Talabat'])
     # Noon came with version 8 and is gone, also where the stores were saved
