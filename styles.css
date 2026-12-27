@@ -50,7 +50,7 @@ p, h1, h2, h3, ul { margin:0; padding:0 } ul { list-style:none }
 .top { display:flex; align-items:center; gap:8px; height:44px } .brand { flex:1; font:400 24px var(--fun); letter-spacing:.3px }
 .round { flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-size:18px }
 .top .round { background:var(--chip) }
-.main { overflow-x:clip; display:flex; align-items:center; gap:12px; margin-top:6px } .words { flex:1 }
+.main { display:flex; align-items:center; gap:12px; margin-top:6px } .words { flex:1 }
 #says { position:relative; display:inline-block; padding:8px 13px; border-radius:16px 16px 4px 16px; background:var(--card); color:var(--text); font-size:calc(14.5px*var(--k)); font-weight:700; text-wrap:balance; overflow-wrap:anywhere }
 h1 { margin-top:8px; font:400 calc(31px*var(--k))/1.1 var(--fun) } #title { text-align:start; overflow-wrap:anywhere }
 #title::after { content:""; display:inline-block; width:9px; height:9px; margin:0 4px 5px 10px; border:solid currentColor; border-width:0 3px 3px 0; transform:rotate(45deg) }
@@ -72,6 +72,7 @@ h1 { margin-top:8px; font:400 calc(31px*var(--k))/1.1 var(--fun) } #title { text
 [data-theme=christmas] .lights { display:flex } @keyframes blink { 50% { opacity:.3 } }
 
 /* Add box */
+main, .page { overflow-x:clip }
 main { padding:0 14px; display:flex; flex-direction:column; gap:10px; margin-top:14px }
 .add .line, #sticky { display:flex; align-items:center; gap:4px }
 .add.card { padding:8px 0 } .add .line { padding:0 8px 0 16px }
