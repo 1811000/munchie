@@ -72,6 +72,7 @@ h1 { margin-top:8px; font:400 calc(31px*var(--k))/1.1 var(--fun) } #title { text
 [data-theme=christmas] .lights { display:flex } @keyframes blink { 50% { opacity:.3 } }
 
 /* Add box */
+main, .page { overflow-x:clip }
 main { padding:0 14px; display:flex; flex-direction:column; gap:10px; margin-top:14px }
 .add .line, #sticky { display:flex; align-items:center; gap:4px }
 .add.card { padding:8px 0 } .add .line { padding:0 8px 0 16px }
@@ -156,5 +157,5 @@ dialog { color:var(--text); border:0 } dialog::backdrop { background:rgba(24,8,3
 .take .name { font-weight:750 } .take .info { display:block; font-size:calc(13.5px*var(--k)); color:var(--sub) } .take .info:empty { display:none }
 .hot .take::before { content:"🔥"; position:absolute; inset-block-start:14px; inset-inline-start:14px; z-index:1; font-size:22px; line-height:1 }
 .got .shot { opacity:.35 } .got .name { text-decoration:line-through; opacity:.6 } .got .take::after { content:"✓"; position:absolute; top:34px; left:50%; width:60px; height:60px; margin-left:-30px; border-radius:50%; display:grid; place-items:center; font-size:32px; font-weight:800; color:#fff; background:#17733E; animation:pops .25s cubic-bezier(.2,1.6,.4,1) }
-.basket button { flex:0 1 auto; display:flex; align-items:center; gap:8px; padding:5px 12px 5px 6px; opacity:.75 } .basket .shot { flex:none; width:34px; height:34px; margin:0; border-radius:9px; font-size:22px }
+.basket button { flex:0 1 auto; min-width:0; max-width:100%; overflow-wrap:anywhere; display:flex; align-items:center; gap:8px; padding:5px 12px 5px 6px; opacity:.75 } .basket button>span:last-child { min-width:0; text-align:start } .basket .shot { flex:none; width:34px; height:34px; margin:0; border-radius:9px; font-size:22px }
 .pops { animation:pops .45s cubic-bezier(.2,1.6,.4,1) backwards } @keyframes pops { from { transform:scale(0) rotate(-12deg) } }

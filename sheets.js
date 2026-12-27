@@ -277,7 +277,7 @@ $('menu').onclick = menuSheet;
 function menuSheet() {
   const time = (k) => store.get(k) ? clockText(store.get(k)) : 'Off', on = (k, usual) => (store.get(k) || usual) === 'on' ? 'On' : 'Off';
   const flip = (emoji, text, k, usual) => { const b = opt(emoji, text, on(k, usual), () => { store.set(k, on(k, usual) === 'On' ? 'off' : 'on'); b.lastChild.textContent = on(k, usual); press(b, on(k, usual) === 'On'); if (k === 'sound') crunch(); if (k === 'sort') render(); }, { ariaPressed: String(on(k, usual) === 'On') }); return b; };
-  sheet('Menu', [opts(opt('🔍', 'Search', 'Everything', searchSheet), opt('📚', 'Lists', plural(lists.length, 'list'), listsSheet), opt('🏬', 'Online stores', plural(stores.length, 'store'), () => storesSheet()), opt('♻️', 'Recently removed', removed.length ? plural(removed.length, 'item') : 'Empty', binSheet)),
+  sheet('Menu', [opts(opt('🔍', 'Search', 'Everything', searchSheet), opt('📚', 'Lists', plural(lists.length, 'list'), listsSheet), opt('🏬', 'Online stores', plural(stores.length, 'store'), () => storesSheet()), opt('🔗', 'Daily Joy', pairCode() ? 'Connected' : 'Connect', pairSheet), opt('♻️', 'Recently removed', removed.length ? plural(removed.length, 'item') : 'Empty', binSheet)),
     h3('Look and sound'), opts(opt('🎨', 'Theme and text size', THEMES.find(([id]) => id === root.dataset.theme)[2], lookSheet), flip('🔊', 'Munching sounds', 'sound', 'off'), flip('🗂️', 'Sort into groups', 'sort', 'on')),
     h3('Reminders'), opts(flip('🔔', 'Ring at the set time', 'alarm', 'on'), opt('🌞', 'Morning briefing', time('brief'), () => timeSheet('brief')), opt('🌙', 'Evening wrap-up', time('wrap'), () => timeSheet('wrap')), opt('🎵', 'Test the chime', '', chime)),
     muted('These work while ' + APP + ' is open. For an alert when it’s closed, open an item, pick a day and add it to iPhone Calendar.', 'margin:8px 2px 0'),
@@ -369,12 +369,12 @@ async function readBackup(text) { // a file, a code or a transfer link -> the ba
     return b?.app === 'munchie' && Array.isArray(b.items) ? b : null;
   } catch { return null; }
 }
+const copy = async (text, done) => { try { await navigator.clipboard.writeText(text); toast(done); return true; } catch { toast('I couldn’t copy that here'); return false; } };
 async function exportSheet() {
   let code = '';
   const pics = {}, at = +store.get('backed'), backedUp = () => store.set('backed', Date.now());
   const link = () => location.origin + location.pathname + '#import=' + code;
   const asText = () => listName() + '\n' + here().filter((x) => !x.done && !onWay(x)).map((x) => '• ' + x.name + (x.qty ? ' ' + showQty(x.qty) : '')).join('\n');
-  const copy = async (text, done) => { try { await navigator.clipboard.writeText(text); toast(done); return true; } catch { toast('I couldn’t copy that here'); return false; } };
   const share = async (what, text, done) => { if (!navigator.share) return copy(text, done); try { await navigator.share(what); return true; } catch (e) { return e.name !== 'AbortError' && copy(text, done); } };
   const save = async () => {
     const file = new File([JSON.stringify(payload(pics))], 'munchie-backup-' + today() + '.json', { type: 'application/json' });

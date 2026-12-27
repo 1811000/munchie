@@ -3,8 +3,9 @@ from app import *
 with app() as p:
     g = p.open({'items': [['a', {'name': 'Milk', 'done': False, 'at': now()}], ['b', {'name': 'Eggs', 'done': False, 'at': now()}]]}, is_mobile=True)
     c = g.context.new_cdp_session(g)
-    def drag(x, y, dx, dy, ms=25, lift=True, steps=12):
-        t = lambda kind, pts: c.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
+    def drag(x, y, dx, dy, ms=25, lift=True, steps=12, clock=None):  # clock: seconds between the steps as the phone sees them, however slow this computer is
+        at, T = [time.time()], lambda: {} if clock is None else {'timestamp': at.__setitem__(0, at[0] + clock) or at[0]}
+        t = lambda kind, pts: c.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts, **T()})
         t('touchStart', [{'x': x, 'y': y}])
         for i in range(1, steps + 1): t('touchMove', [{'x': x + dx * i / steps, 'y': y + dy * i / steps}]); g.wait_for_timeout(ms)
         if lift: t('touchEnd', [])
@@ -16,7 +17,7 @@ with app() as p:
     # from the handle, the title, a text box and a button, slowly and with a flick
     for sel in ('#sheet .grab', '#sheet h2', '#sheet input', '#sheet .seg button'):
         edit(); x, y = middle(sel); drag(x, y, 4, 160); assert not is_open(), 'pull from ' + sel
-    edit(); x, y = middle('#sheet h2'); drag(x, y, 0, 80, 0, steps=3); assert not is_open(), 'flick'
+    edit(); x, y = middle('#sheet h2'); drag(x, y, 0, 80, 0, steps=3, clock=.02); assert not is_open(), 'flick'
     # a short pull goes back, and does not press what is under the finger
     edit(); x, y = middle('#sheet .seg button'); before = g.inner_text('#sheet [aria-pressed=true]') if g.locator('#sheet [aria-pressed=true]').count() == 1 else g.locator('#sheet [aria-pressed=true]').all_inner_texts()
     drag(x, y, 0, 40, 40); assert is_open(); eq(g.evaluate('document.getElementById("sheet").style.transform'), ''); eq(g.locator('#sheet [aria-pressed=true]').all_inner_texts(), before)
