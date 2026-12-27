@@ -1,4 +1,4 @@
-// The shopping friend: Daily Joy's drawn animals, out shopping with a basket. The drawing, the outfits, the levels and the badges.
+// The shopping friend: Daily Joy's drawn animals, out shopping with a basket. The drawing, the outfits and the levels.
 // Everything is SVG text in parts with their own class (p-head, p-basket …), so styles.css can move each part.
 const { ANIMALS, WEAR, STAGES, stageOf, SLOTS, pal, street } = (() => {
 const el = (d, fill, more = '') => `<path d="${d}" fill="${fill}"${more}/>`;
@@ -82,29 +82,3 @@ const TITLES = ['New Friend', 'Little Helper', 'List Buddy', 'Basket Bearer', 'B
 const titleOf = (level) => TITLES[Math.min(level, TITLES.length) - 1];
 const xpFor = (level) => 25 * (level - 1) * level; // level 2 at 50 XP, 3 at 150, 4 at 300 ...
 const levelOf = (xp) => Math.max(1, Math.floor((1 + Math.sqrt(1 + 4 * Math.max(0, +xp || 0) / 25)) / 2 + 1e-9));
-
-// s: { total, day, cleared, urgent, wishes, trips, weeks, groups, hour, weekend, level }
-const BADGES = [
-  ['first', '🌱', 'First find', 'Buy your first thing', (s) => s.total >= 1],
-  ['t10', '🧺', 'Getting going', 'Buy 10 things', (s) => s.total >= 10],
-  ['t50', '🛒', 'Full cart', 'Buy 50 things', (s) => s.total >= 50],
-  ['t100', '🏆', 'Centurion', 'Buy 100 things', (s) => s.total >= 100],
-  ['t250', '🚚', 'By the truckload', 'Buy 250 things', (s) => s.total >= 250],
-  ['day5', '⚡', 'Power shopper', 'Buy 5 things in one day', (s) => s.day >= 5],
-  ['day10', '🚀', 'Unstoppable', 'Buy 10 things in one day', (s) => s.day >= 10],
-  ['clear1', '🎉', 'Nothing left', 'Empty a list of 3 or more', (s) => s.cleared >= 1],
-  ['clear5', '🎊', 'Clean sweep', 'Empty 5 lists', (s) => s.cleared >= 5],
-  ['clear10', '💯', 'List slayer', 'Empty 10 lists', (s) => s.cleared >= 10],
-  ['week3', '🔥', '3 weeks in a row', 'Buy something 3 weeks running', (s) => s.weeks >= 3],
-  ['week8', '☄️', 'Two-month streak', 'Buy something 8 weeks running', (s) => s.weeks >= 8],
-  ['urgent5', '🎯', 'To the rescue', 'Buy 5 “need it now” things', (s) => s.urgent >= 5],
-  ['groups', '🌈', 'All-rounder', 'Buy from 4 different groups', (s) => s.groups >= 4],
-  ['trip1', '👟', 'Off we go', 'Finish a shopping trip', (s) => s.trips >= 1],
-  ['trip10', '🗺️', 'Explorer', 'Finish 10 shopping trips', (s) => s.trips >= 10],
-  ['wish1', '💫', 'Wish granted', 'Get something from your wishlist', (s) => s.wishes >= 1],
-  ['early', '🌅', 'Early bird', 'Buy something before 10 am', (s) => s.hour >= 5 && s.hour < 10],
-  ['owl', '🦉', 'Night owl', 'Buy something after 10 pm', (s) => s.hour >= 22],
-  ['weekend', '🏖️', 'Weekend shopper', 'Buy something on the weekend', (s) => s.weekend],
-  ['lv5', '👑', 'Growing up', 'Reach level 5', (s) => s.level >= 5],
-  ['lv10', '💎', 'Basket master', 'Reach level 10', (s) => s.level >= 10]
-].map(([id, emoji, name, how, ok]) => ({ id, emoji, name, how, ok }));

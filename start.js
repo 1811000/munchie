@@ -28,7 +28,7 @@ function checkAlarms() {
 /* ---------- Cards that open by themselves: one at a time, never over something else ---------- */
 function newFriend() { // once, for a list that is older than the animals
   const pet = h('div', { class: 'glad', svg: friend({ items: petItems.map((x) => x.e) }) });
-  sheet('Meet your new shopping buddy', h('div', { class: 'tour' }, pet, h('p', {}, 'The Joy animals carry your basket now. Your list, level, badges and outfits are all still here. Who’s coming along?'), animals(() => {
+  sheet('Meet your new shopping buddy', h('div', { class: 'tour' }, pet, h('p', {}, 'The Joy animals carry your basket now. Your list, level and outfits are all still here. Who’s coming along?'), animals(() => {
     pet.innerHTML = friend({ items: petItems.map((x) => x.e) });
     act(pet, 'hello', 1650);
     for (const b of $('sheet').querySelectorAll('[data-animal]')) press(b, b.dataset.animal === animal());
@@ -38,32 +38,11 @@ function newFriend() { // once, for a list that is older than the animals
 }
 function prompts() {
   if (document.hidden || topmost() !== document.body || document.activeElement?.matches('input,textarea,select') || tripNow()) return;
-  const now = today(), d = new Date(), clock = pad(d.getHours()) + ':' + pad(d.getMinutes()), live = items().filter((x) => !x.wish && !x.done && !onWay(x));
+  const now = today(), d = new Date(), live = items().filter((x) => !x.wish && !x.done && !onWay(x));
   if (!store.get('met')) { store.set('met', '1'); newFriend(); return; }
-  const once = (k, v = now) => store.get(k) !== v && store.set(k, v), due = (k) => store.get(k) && clock >= store.get(k);
-  if (due('brief') && d.getHours() < 17 && once('briefed') && briefCard(live)) return;
-  if (due('wrap') && once('wrapped') && wrapCard(live)) return;
-  const lastWeek = addDays(weekStart(now), -7), lastMonth = addMonths(now.slice(0, 7) + '-01', -1).slice(0, 7);
-  if (d.getDay() === 6 && bought.some((b) => boughtDay(b) >= lastWeek && boughtDay(b) < weekStart(now)) && once('recap')) { weekSheet(lastWeek); return; }
-  if (d.getDate() <= 3 && bought.some((b) => boughtDay(b).startsWith(lastMonth)) && once('month', lastMonth)) { monthSheet(lastMonth); return; }
-  if (d.getDay() === 0 && live.length >= 3 && Date.now() - (+store.get('backed') || 0) > 6 * DAY && once('nudge'))
+  if (d.getDay() === 0 && live.length >= 3 && Date.now() - (+store.get('backed') || 0) > 6 * DAY && store.get('nudge') !== now && store.set('nudge', now))
     sheet('Save a backup?', muted('It’s Sunday, and your list lives only on this phone. A backup takes two taps.'), [btn('Not today', closeSheet), btn('Back up', exportSheet, 'btn go')]);
 }
-function briefCard(live) {
-  const now = today(), due = live.filter((x) => x.day === now).sort(byTime), late = overdue(), parcels = items().filter((x) => onWay(x) && x.due === now).length, wishes = items().filter((x) => x.wish && !x.done), soon = wishes.filter((x) => x.by === now.slice(0, 7)), idea = !soon.length && wishes.length && Math.random() < .5 && pick(wishes);
-  if (!due.length && !late.length && !soon.length && !parcels) return false;
-  sheet((new Date().getHours() < 12 ? 'Good morning' : 'Hello') + (myName() ? ', ' + myName() : ''), [big(due.length, due.length === 1 ? 'thing to buy today' : 'things to buy today', [parcels && '📦 ' + plural(parcels, 'order') + ' should arrive today', late.length && plural(late.length, 'thing') + ' left from earlier days', soon.length && '💫 ' + plural(soon.length, 'wish', 'wishes') + ' for this month', idea && '💫 From your wishes: ' + idea.name + '?']),
-    due.length > 0 && h('div', { style: 'margin-top:12px' }, opts(due.slice(0, 6).map((x) => mini(x, x.time && clockText(x.time)))))], [late.length ? btn('Leftovers to today', () => bring(late)) : '', btn('Let’s go!', closeSheet, 'btn go')].filter(Boolean));
-  return true;
-}
-function wrapCard(live) {
-  const now = today(), got = bought.filter((b) => boughtDay(b) === now), left = live.filter((x) => x.day === now), spent = sum(got, (b) => b.cost);
-  if (!got.length && !left.length) return false;
-  sheet('Evening wrap-up', big(got.length, got.length === 1 ? 'thing bought today' : 'things bought today', [spent && '💰 About ' + cash(spent), left.length ? plural(left.length, 'thing') + ' still planned for today' : 'Nothing left for today. Well done!']),
-    left.length ? [btn('Leave them', closeSheet), btn('Move to tomorrow', () => { closeSheet(); moveTo(left, addDays(now, 1), 'Moved to tomorrow'); }, 'btn go')] : btn('Good night', closeSheet, 'btn go'));
-  return true;
-}
-
 /* ---------- Welcome ---------- */
 const TOUR = [
   ['Drop in a thought', 'Type it the way you’d say it: “eggs x12 tomorrow”, “coffee every 2 weeks”, “mug 150 EGP”.', 'open'],
@@ -108,8 +87,6 @@ async function lookForUpdate() {
 $('update').lastChild.onclick = () => location.reload();
 
 /* ---------- Start ---------- */
-const SPARKS = ['Eat before you shop. Hungry baskets get full.', 'Check the fridge first. You may already have it.', 'Something you buy a lot? Let it repeat and forget about it.', 'If it can wait a week, let it wait in Wishes.', 'Add the price once and I’ll remember it.', 'Snap a photo of the empty pack. No more wrong brand.', 'A short list is a fast trip.', 'You can paste a whole list from a chat. I’ll sort it out.'];
-$('spark').textContent = '💡 ' + SPARKS[daysBetween('2026-01-01', today()) % SPARKS.length];
 $('splash-pet').innerHTML = friend({ items: petItems.map((x) => x.e) });
 $('splash-pet').className = 'glad';
 if (store.get('opened') === today()) $('splash').className = 'again'; // the long hello comes once a day
@@ -124,7 +101,7 @@ if (location.protocol === 'https:' || location.hostname === 'localhost') navigat
 photos.tidy().catch(() => {});
 navigator.storage?.persist?.().catch(() => {});
 
-function takeLink() { // a transfer link was opened: …/#import=MU2.…
+function takeLink() { // a transfer link from an earlier version was opened: …/#import=MU2.…
   const m = location.hash.match(/^#import=(.+)$/);
   if (!m) return false;
   history.replaceState(null, '', location.pathname);

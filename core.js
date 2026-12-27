@@ -39,12 +39,15 @@ const ICON = {
 // What can't be read is left out, never allowed to stop the app from opening; the untouched text stays in 'damaged'.
 const named = (x) => isObj(x) && typeof x.name === 'string' && !!x.name.trim(), pairs = (l) => l.filter((e) => Array.isArray(e) && typeof e[0] === 'string' && named(e[1]));
 const readItems = () => new Map(pairs(store.json('items', Array.isArray, [])).map(([id, d]) => [id, mend(d)]));
-const noSteps = ({ steps, ...x }) => steps?.length ? { ...x, note: [x.note, steps.map((s) => s.t + (s.d ? ' ✓' : '')).join(', ')].filter(Boolean).join('\n') } : x; // items had a checklist before version 20: it moves into the note
+// What earlier versions kept apart moves into the note: a checklist (until version 20) and the month a wish was meant for (until version 22)
+const monthText = (m) => new Date(+m.slice(0, 4), m.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+const wishBy = (m) => /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? 'Maybe by ' + monthText(m) : '';
+const intoNote = ({ steps, by, ...x }) => { const more = [steps?.map((s) => s.t + (s.d ? ' ✓' : '')).join(', '), by && wishBy(by)].filter(Boolean); return more.length ? { ...x, note: [x.note, ...more].filter(Boolean).join('\n') } : x; };
 function mend(d) {
-  const x = { ...d, at: Number.isFinite(d.at) ? d.at : Date.now() }, fits = { day: isDay, ordered: isDay, due: isDay, back: isDay, time: isTime, rep: isRep, price: Number.isFinite, date: Number.isFinite, steps: (l) => Array.isArray(l) && l.every((s) => typeof s?.t === 'string') };
+  const x = { ...d, at: Number.isFinite(d.at) ? d.at : Date.now() }, fits = { day: isDay, ordered: isDay, due: isDay, back: isDay, got: isDay, time: isTime, rep: isRep, price: Number.isFinite, date: Number.isFinite, steps: (l) => Array.isArray(l) && l.every((s) => typeof s?.t === 'string') };
   for (const k of ['cat', 'qty', 'note', 'link', 'photo', 'list', 'by', 'shop']) fits[k] = (v) => typeof v === 'string';
   for (const k in fits) if (x[k] !== undefined && !fits[k](x[k])) delete x[k];
-  return noSteps(x);
+  return intoNote(x);
 }
 let all = readItems();
 if (store.get('items') && all.size !== store.json('items', Array.isArray, 0).length) store.set('damaged', store.get('items'));
@@ -54,7 +57,7 @@ if (waiting.length) {
   if (store.set('items', JSON.stringify([...all]))) store.set('pending', '[]');
 }
 const firstRun = !all.size && !store.get('history');
-const FIELDS = ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'nag', 'wish', 'by', 'date', 'shop', 'ordered', 'due'];
+const FIELDS = ['cat', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'got', 'nag', 'wish', 'date', 'shop', 'ordered', 'due'];
 const data = (x) => {
   const d = { name: x.name, done: !!x.done, at: x.at };
   for (const k of FIELDS) if (Array.isArray(x[k]) ? x[k].length : x[k]) d[k] = x[k];
@@ -126,12 +129,11 @@ const dateText = (k, o = { weekday: 'short', day: 'numeric', month: 'short' }) =
 const nearDay = (k) => ({ 0: 'today', 1: 'tomorrow', '-1': 'yesterday' })[daysBetween(today(), k)];
 const dayText = (k) => nearDay(k) || dateText(k); // inside a sentence
 const DayText = (k) => dayText(k).replace(/^./, (c) => c.toUpperCase());
-const monthText = (m) => new Date(+m.slice(0, 4), m.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 const boughtDay = (b) => dayKey(new Date(b.at));
-const WEEKENDS = { 6: 'Sat + Sun', 5: 'Fri + Sat', 4: 'Thu + Fri' };
-const weekendStart = () => WEEKENDS[store.get('weekend')] ? +store.get('weekend') : inCairo ? 5 : 6;
+const gotDay = (x) => x.got || dayKey(new Date(bought.findLast((b) => b.id === x.id)?.at || x.at)); // the day it was ticked off
+const over = (x) => x.done && gotDay(x) < today(); // bought on an earlier day: no longer on the list
+const weekendStart = () => [4, 5, 6].includes(+store.get('weekend')) ? +store.get('weekend') : inCairo ? 5 : 6;
 const weekendDays = () => [weekendStart(), (weekendStart() + 1) % 7];
-const weekStart = (k) => addDays(k, -((fromKey(k).getDay() + 1) % 7)); // weeks start on Saturday
 const myName = () => store.get('name') || '';
 
 /* ---------- The shopping friend: its face, moves and voice ---------- */
@@ -337,30 +339,13 @@ function aboveKeyboard() {
 sight?.addEventListener('resize', aboveKeyboard);
 sight?.addEventListener('scroll', aboveKeyboard);
 
-/* ---------- Levels and badges ---------- */
+/* ---------- Levels ---------- */
 const groupOfBought = (b) => Object.hasOwn(GROUPS, b.cat || '') ? b.cat : guess(b.name);
-function streakWeeks() {
-  const weeks = new Set(bought.map((b) => weekStart(boughtDay(b))));
-  let w = weekStart(today()), n = 0;
-  if (!weeks.has(w)) w = addDays(w, -7);
-  while (weeks.has(w)) { n++; w = addDays(w, -7); }
-  return n;
-}
-function newBadges(live) {
-  const now = new Date(), s = {
-    ...game, day: bought.filter((b) => boughtDay(b) === today()).length, weeks: streakWeeks(), groups: new Set(bought.map(groupOfBought)).size, level: levelOf(game.xp),
-    hour: live ? now.getHours() : -1, weekend: live && weekendDays().includes(now.getDay())
-  };
-  const got = BADGES.filter((b) => !game.badges[b.id] && b.ok(s));
-  for (const b of got) game.badges[b.id] = today();
-  return got;
-}
 const COUNTS = ['xp', 'total', 'urgent', 'cleared', 'trips', 'wishes'];
 function cleanGame(g) {
-  const o = { paid: {}, badges: {} };
+  const o = { paid: {}, badges: isObj(g?.badges) ? g.badges : {} }; // badges were shown until version 22
   for (const k of COUNTS) o[k] = Math.min(1e7, Math.max(0, Math.floor(+g?.[k]) || 0));
   for (const k of Object.keys(isObj(g?.paid) ? g.paid : {}).slice(-1500)) o.paid[k] = 1;
-  for (const b of BADGES) if (isObj(g?.badges) && isDay(g.badges[b.id])) o.badges[b.id] = g.badges[b.id];
   return o;
 }
 let game = store.json('game', isObj, null);
@@ -368,7 +353,6 @@ if (game) game = cleanGame(game);
 else { // credit for what was bought before levels existed, without a fuss
   game = cleanGame({ xp: bought.length * 10, total: bought.length });
   for (const x of items()) if (x.done) game.paid[x.id + '|' + x.at] = 1;
-  newBadges(false);
   keep.game();
 }
 const parties = [];
@@ -381,10 +365,8 @@ function earn(xp, wait = 500) { // the totals are already counted; adds the XP a
     const w = WEAR.find((x) => x.level > was && x.level <= now), grew = stageOf(now) > stageOf(was);
     parties.push({ wear: w?.id, level: now, text: [grew && ['', 'It hatched! Say hello to your little ' + friendName() + '.', 'Your ' + friendName() + ' is all grown up!', 'Your ' + friendName() + ' is a superhero now!'][stageOf(now)], w && 'New outfit: ' + w.name.toLowerCase() + '.'].filter(Boolean).join(' ') || 'Your ' + friendName() + ' is proud of you.' });
   }
-  const badges = newBadges(true).map((b) => '🏅 ' + b.name);
   keep.game();
   if (parties.length) setTimeout(nextParty, wait);
-  return badges; // small news: goes into the message about what was bought
 }
 function nextParty() {
   if (!parties.length || $('party').open) return;
@@ -404,7 +386,7 @@ function setDone(x, done) {
   if (!done) {
     // A repeating thing that is ticked back simply returns early; anything else was a mistake, so its line goes too
     if (!x.back) { const i = bought.findLastIndex((b) => b.id === x.id); bought = bought.filter((_, j) => j !== i); keep.bought(); }
-    patch(x, { done: false, back: undefined, ...(x.back && { at: Date.now(), day: undefined, time: undefined }) });
+    patch(x, { done: false, back: undefined, got: undefined, ...(x.back && { at: Date.now(), day: undefined, time: undefined }) });
     say('Back on the list it goes.');
     return;
   }
@@ -413,24 +395,26 @@ function setDone(x, done) {
   keep.bought();
   const from = x.day || today(), date = x.rep?.[0] === 'm' ? x.date || fromKey(from).getDate() : undefined; // the date a monthly thing belongs to
   const back = x.rep ? nextTime(x.rep, from, date) : undefined;
-  const unbuy = patch(x, { done, back, date, ordered: undefined, due: undefined });
+  const unbuy = patch(x, { done, back, date, got: today(), ordered: undefined, due: undefined });
   // Each thing pays once; emptying a list of three or more pays extra once a day
-  const mates = items().filter((y) => !y.wish && listOf(y) === listOf(x)), once = x.id + '|' + x.at, sweepKey = 'clear|' + listOf(x) + '|' + today();
+  const mates = items().filter((y) => !y.wish && !over(y) && listOf(y) === listOf(x)), once = x.id + '|' + x.at, sweepKey = 'clear|' + listOf(x) + '|' + today();
   const fresh = !game.paid[once], sweep = !x.wish && mates.length >= 3 && mates.every((y) => y.done || onWay(y)) && !game.paid[sweepKey];
   const xp = (fresh ? (x.urgent ? 15 : x.low ? 5 : 10) : 0) + (sweep ? 25 : 0);
   if (fresh) { game.paid[once] = 1; game.total++; if (x.urgent) game.urgent++; if (x.wish) game.wishes++; }
   if (sweep) { game.paid[sweepKey] = 1; game.cleared++; confetti(160); }
-  const badges = xp ? earn(xp, sweep && !calm.matches ? 2900 : 500) : []; // after the dance
-  if (xp) render();
+  if (xp) { earn(xp, sweep && !calm.matches ? 2900 : 500); render(); } // after the dance
   say(sweep ? 'All bought! Happy dance!' : x.wish ? 'A wish came true!' : pick(CHEERS), 'happy');
   inBasket(x.id)?.classList.add('got');
   sweep ? dance($('stage')) : cheer($('stage'));
-  toast((onWay(x) ? 'It’s here: ' : 'Bought ') + x.name + (xp ? ' · +' + xp + ' XP' : '') + (back ? ' · back ' + dayText(back) : '') + badges.map((b) => ' · ' + b).join(''), () => { bought = bought.filter((b) => b !== line); keep.bought(); unbuy(); });
+  toast((onWay(x) ? 'It’s here: ' : 'Bought ') + x.name + (xp ? ' · +' + xp + ' XP' : '') + (back ? ' · back ' + dayText(back) : ''), () => { bought = bought.filter((b) => b !== line); keep.bought(); unbuy(); });
 }
-function wake() { // things that repeat come back when their day arrives
-  const due = items().filter((x) => x.done && x.rep && x.back && x.back <= today());
-  if (due.length) change(due.map((x) => [x.id, data({ ...x, done: false, day: x.back, back: undefined, at: Date.now() })]));
-  return due.length;
+function wake() { // a new day: things that repeat come back, and what was bought before today leaves the list (it stays in Bought history)
+  const trip = tripNow(), out = trip && Date.now() - trip.start < DAY / 2; // never in the middle of a shopping trip
+  const due = items().filter((x) => x.done && x.rep && x.back && x.back <= today()), gone = out ? [] : items().filter((x) => over(x) && !x.wish && !x.back);
+  for (const x of gone) { const old = past.get(keyOf(x.name)) || {}; remember(x.name, Object.fromEntries(['cat', 'price', 'note', 'link', 'photo'].filter((k) => x[k] && !old[k]).map((k) => [k, x[k]]))); } // its details are there the next time
+  const list = [...due.map((x) => [x.id, data({ ...x, done: false, day: x.back, back: undefined, got: undefined, at: Date.now() })]), ...gone.map((x) => [x.id, null])];
+  if (list.length) change(list);
+  return list.length;
 }
 
 /* ---------- Photos: too big for localStorage, so they sit in IndexedDB as small JPEG data URLs ---------- */

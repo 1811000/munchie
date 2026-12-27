@@ -64,7 +64,6 @@ function editSheet(x) {
     try { const url = await shrink(file); f.photo = newId(); picture = url; photo(url); err.textContent = ''; } catch { err.textContent = 'I couldn’t open that photo. Try another one.'; }
   };
   const toggle = (key, text) => btn(text, (e) => { f[key] = !f[key]; press(e.currentTarget, f[key]); }, '', { ariaPressed: String(!!f[key]) });
-  const by = monthSelect('e-by', x.by);
   const [again, againBox] = field('e-rep', 'Buy it again', { onchange: () => { f.rep = again.value; } }, 'select');
   again.append(...(REPEATS.some(([v]) => v === (x.rep || '')) ? REPEATS : [...REPEATS, [x.rep, repText(x.rep)]]).map(([v, t]) => new Option(t, v)));
   again.value = x.rep || '';
@@ -79,7 +78,7 @@ function editSheet(x) {
     if (typedLink && !url) return stop('That link doesn’t look right. Check it or clear it.', link);
     if (picture) { try { await photos.put(f.photo, picture); } catch { err.textContent = 'I couldn’t save the photo. There may not be enough space.'; return; } }
     const y = { ...now, name: n, qty: q === '1' ? '' : q, price: toPrice(p), note: note.value.trim(), link: url, photo: f.photo, urgent: f.urgent, low: f.low && !f.urgent, day: f.day, time: f.time, rep: f.rep, nag: f.nag,
-      cat: group.value !== f.group ? group.value : now.cat, list: listField(list.value), by: x.wish ? by.value : undefined };
+      cat: group.value !== f.group ? group.value : now.cat, list: listField(list.value) };
     if ((y.day || '') !== (now.day || '') || (y.rep || '') !== (now.rep || '')) y.date = undefined;
     if (y.done && y.rep !== now.rep) y.back = y.rep ? nextTime(y.rep, y.day || today()) : undefined;
     remember(n, { cat: y.cat, price: y.price, note: y.note, link: y.link, photo: y.photo, ...(f.fav !== isFav(n) && { fav: f.fav }) });
@@ -90,7 +89,7 @@ function editSheet(x) {
     toast('Saved ' + n, undoIt);
   }
   const needs = [h3('When'), h('div', { class: 'seg' }, usual.map(([, b]) => b), datePick, timePick), alertBtn];
-  sheet(x.wish ? 'Edit wish' : 'Edit item', [onWay(x) && orderCard(x, first), nameBox, h('div', { class: 'two' }, qtyBox, priceBox), h('div', { style: 'margin-top:14px' }, photoBox), finder.box, x.wish ? h('label', { class: 'f' }, 'When', by) : needs,
+  sheet(x.wish ? 'Edit wish' : 'Edit item', [onWay(x) && orderCard(x, first), nameBox, h('div', { class: 'two' }, qtyBox, priceBox), h('div', { style: 'margin-top:14px' }, photoBox), finder.box, !x.wish && needs,
     x.wish ? groupBox : h('div', { class: 'two' }, againBox, groupBox), !x.wish && lists.length > 1 && listBox, noteBox, x.link && linkBox, kept.length > 0 && h('div', { class: 'seg', style: 'margin-top:14px' }, kept), err],
   [btn('🗑️', () => { const now = get(x.id); closeSheet(); if (now) discard(now); }, 'btn bin', { 'aria-label': 'Delete' }), btn('Cancel', closeSheet), btn('Save', () => save(), 'btn go')]);
   leave = () => save(); // nothing typed is lost by tapping outside; Cancel is there to drop it
@@ -112,20 +111,13 @@ $('late').onclick = () => {
   sheet('From earlier days', [muted('Tap one to bring just that one to today.'), opts(late.map((x) => mini(x, DayText(x.day), () => bring([x]))))],
     [btn('Any day is fine', () => { closeSheet(); toast('They can wait', change(late.map((x) => [x.id, data({ ...x, day: '', time: '' })]))); }), btn('All to today', () => bring(late), 'btn go')]);
 };
-function monthSelect(id, value = '') {
-  const s = h('select', { id, class: 'field', 'aria-label': 'Maybe by' }, new Option('No date, some day', '')), first = today().slice(0, 7) + '-01', months = Array.from({ length: 36 }, (_, i) => addMonths(first, i).slice(0, 7));
-  if (value && !months.includes(value)) months.unshift(value);
-  s.append(...months.map((m) => new Option('Maybe by ' + monthText(m), m)));
-  s.value = value;
-  return s;
-}
 function addWishes(list) {
   toast(list.length > 1 ? 'Saved ' + list.length + ' wishes' : 'Saved to wishes: ' + list[0].name, change(list.map((w, i) => [newId() + i, data({ ...w, wish: true, urgent: undefined, at: Date.now() - i })])));
   say('Ooh. I’ll dream about that.');
 }
 function wishSheet(x) {
   sheet(x.name, opts(
-    opt('📝', 'Put it on my list', listName(), () => { closeSheet(); toast('It’s on your list now', patch(x, { wish: undefined, by: undefined, at: Date.now(), list: listField(current) })); }),
+    opt('📝', 'Put it on my list', listName(), () => { closeSheet(); toast('It’s on your list now', patch(x, { wish: undefined, at: Date.now(), list: listField(current) })); }),
     opt('🎉', 'I already got it!', '', () => { closeSheet(); setDone(get(x.id), true); }),
     opt('🔎', 'Find it online', '', () => findSheet(x)),
     opt('✏️', 'Edit', '', () => editSheet(x))), btn('Cancel', closeSheet));
@@ -209,14 +201,14 @@ $('sheet').addEventListener('close', () => { clearTimeout(settle); wakeLock?.rel
 function tripEnd(t, list) {
   const got = bought.filter((b) => b.at >= t.start), spent = sum(got, (b) => b.cost), left = list.filter((x) => !x.done);
   store.set('trip', null);
-  const badges = got.length ? (game.trips++, earn(10)) : [];
+  if (got.length) { game.trips++; earn(10); }
   render();
-  sheet('Home we go!', big(got.length, got.length === 1 ? 'thing bought' : 'things bought', [spent && '💰 About ' + cash(spent), got.length && '⭐ +10 XP for the trip', ...badges, left.length && plural(left.length, 'thing') + ' still to get']),
+  sheet('Home we go!', big(got.length, got.length === 1 ? 'thing bought' : 'things bought', [spent && '💰 About ' + cash(spent), got.length && '⭐ +10 XP for the trip', left.length && plural(left.length, 'thing') + ' still to get']),
     [left.length ? btn('Rest tomorrow', () => { closeSheet(); moveTo(left, addDays(today(), 1), 'Moved to tomorrow'); }) : '', btn('Nice!', closeSheet, 'btn go')].filter(Boolean));
   if (got.length) confetti();
 }
 
-/* ---------- Recaps and history ---------- */
+/* ---------- The month and history ---------- */
 function stats(list) {
   const days = {}, groups = {}, most = (o) => Object.entries(o).sort((a, b) => b[1] - a[1])[0], spent = sum(list, (b) => b.cost);
   for (const b of list) { const k = boughtDay(b), g = groupOfBought(b); days[k] = (days[k] || 0) + 1; groups[g] = (groups[g] || 0) + 1; }
@@ -224,11 +216,6 @@ function stats(list) {
   return [spent && '💰 Spent about ' + cash(spent), best && '🏆 Best day: ' + dateText(best[0], { weekday: 'long' }) + ' (' + best[1] + ')', top && GROUPS[top[0]].emoji + ' Mostly ' + GROUPS[top[0]].name.toLowerCase()].filter(Boolean);
 }
 const things = (n) => n === 1 ? 'thing bought' : 'things bought';
-function weekSheet(from = weekStart(today())) {
-  const list = bought.filter((b) => { const k = boughtDay(b); return k >= from && k < addDays(from, 7); }), run = streakWeeks();
-  sheet(from === weekStart(today()) ? 'Your week' : 'Week of ' + dateText(from, { day: 'numeric', month: 'long' }), big(list.length, things(list.length), list.length ? [...stats(list), run > 1 && '🔥 ' + run + ' weeks in a row'] : ['A quiet week']),
-    [btn('Week before', () => weekSheet(addDays(from, -7))), btn('Nice!', closeSheet, 'btn go')]);
-}
 function monthSheet(m = today().slice(0, 7)) {
   const list = bought.filter((b) => boughtDay(b).startsWith(m)), lines = stats(list), move = (n) => () => monthSheet(addMonths(m + '-01', n).slice(0, 7)), last = m >= today().slice(0, 7);
   sheet('Your month', big(list.length, things(list.length), list.length ? lines : ['Nothing bought yet'], h('div', { class: 'nav' }, btn('‹', move(-1), 'round', { 'aria-label': 'Month before' }), monthText(m), btn('›', move(1), 'round', { 'aria-label': 'Next month', disabled: last }))),
@@ -280,20 +267,18 @@ function paint() {
   const t = THEMES.find(([id]) => id === store.get('theme')) || THEMES[0], mode = store.get('mode') || (dark.matches ? 'dark' : 'light');
   root.dataset.theme = t[0]; root.dataset.mode = mode; root.dataset.text = store.get('text') || 'm';
   document.querySelector('meta[name=theme-color]').content = t[mode === 'dark' ? 4 : 3];
-  $('mode').textContent = mode === 'dark' ? '☀️' : '🌙';
 }
 dark.addEventListener('change', paint);
-$('mode').onclick = () => { store.set('mode', root.dataset.mode === 'dark' ? 'light' : 'dark'); paint(); };
 $('menu').onclick = menuSheet;
 function menuSheet() {
-  const time = (k) => store.get(k) ? clockText(store.get(k)) : 'Off', on = (k, usual) => (store.get(k) || usual) === 'on' ? 'On' : 'Off';
+  const on = (k, usual) => (store.get(k) || usual) === 'on' ? 'On' : 'Off';
   const flip = (emoji, text, k, usual) => { const b = opt(emoji, text, on(k, usual), () => { store.set(k, on(k, usual) === 'On' ? 'off' : 'on'); b.lastChild.textContent = on(k, usual); press(b, on(k, usual) === 'On'); if (k === 'sound') plop(); if (k === 'sort') render(); }, { ariaPressed: String(on(k, usual) === 'On') }); return b; };
   sheet('Menu', [opts(opt('🔍', 'Search', 'Everything', searchSheet), opt('📚', 'Lists', plural(lists.length, 'list'), listsSheet), opt('🏬', 'Online stores', plural(stores.length, 'store'), () => storesSheet()), opt('🔗', 'Daily Joy', pairCode() ? 'Connected' : 'Connect', pairSheet), opt('♻️', 'Recently removed', removed.length ? plural(removed.length, 'item') : 'Empty', binSheet)),
     h3('Look and sound'), opts(opt('🎨', 'Theme and text size', THEMES.find(([id]) => id === root.dataset.theme)[2], lookSheet), flip('🔊', 'Basket sounds', 'sound', 'off'), flip('🗂️', 'Sort into groups', 'sort', 'on')),
-    h3('Reminders'), opts(flip('🔔', 'Ring at the set time', 'alarm', 'on'), opt('🌞', 'Morning briefing', time('brief'), () => timeSheet('brief')), opt('🌙', 'Evening wrap-up', time('wrap'), () => timeSheet('wrap')), opt('🎵', 'Test the chime', '', chime)),
-    muted('These work while ' + APP + ' is open. For an alert when it’s closed, open an item, pick a day and add it to iPhone Calendar.', 'margin:8px 2px 0'),
-    h3('Backup and moving phones'), opts(opt('📤', 'Export or share', 'Code, link, file', exportSheet), opt('📥', 'Import', 'Code, file, list', () => importSheet())),
-    h3('More'), opts(Ears && flip('✨', 'Smart add (AI) for the microphone', 'smart', 'on'), opt('⚙️', 'More settings', 'Name, currency, voice', moreSheet), opt('👋', 'Replay the tour', '', () => tour(1)), opt('🔄', 'Check for updates', 'Version ' + VERSION, async () => { looked = 0; toast(await lookForUpdate() ? 'A new version is ready' : 'You have the latest version'); }))]);
+    h3('Reminders'), opts(flip('🔔', 'Ring at the set time', 'alarm', 'on')),
+    muted('It rings while ' + APP + ' is open. For an alert when it’s closed, open an item, pick a day and add it to iPhone Calendar.', 'margin:8px 2px 0'),
+    h3('Backup and moving phones'), opts(opt('📤', 'Export or share', 'File, code', exportSheet), opt('📥', 'Import', 'Code, file, list', () => importSheet())),
+    h3('More'), opts(Ears && flip('✨', 'Smart add (AI) for the microphone', 'smart', 'on'), opt('⚙️', 'More settings', 'Name, currency, voice', moreSheet), opt('🔄', 'Check for updates', 'Version ' + VERSION, async () => { looked = 0; toast(await lookForUpdate() ? 'A new version is ready' : 'You have the latest version'); }))]);
 }
 function lookSheet() {
   const box = h('div', { class: 'themes' });
@@ -306,12 +291,7 @@ function moreSheet() {
   const tongue = h('select', { class: 'field', onchange: () => store.set('tongue', tongue.value) }, new Option('Same as my phone', ''), new Option('English', 'en-US'), new Option('العربية', 'ar-EG'));
   tongue.value = store.get('tongue') || '';
   sheet('More settings', [input('Your name', { id: 's-name', value: myName(), maxLength: 30, oninput: (e) => { store.set('name', tidy(e.target.value)); rest(); } }), input('Currency', { id: 's-money', value: money(), maxLength: 8, placeholder: 'EGP', oninput: (e) => { store.set('money', tidy(e.target.value)); render(); } }),
-    Ears && h('label', { class: 'f' }, 'Voice language', tongue), h3('Weekend days'), seg([[6, WEEKENDS[6]], [5, WEEKENDS[5]], [4, WEEKENDS[4]]], weekendStart(), (v) => store.set('weekend', v))], backDone());
-}
-function timeSheet(kind) {
-  const brief = kind === 'brief', now = store.get(kind) || '', own = h('input', { type: 'time', class: 'field', value: now, onchange: () => { if (isTime(own.value)) { store.set(kind, own.value); timeSheet(kind); } } });
-  sheet(brief ? 'Morning briefing' : 'Evening wrap-up', [muted((brief ? 'A card with what to buy today, what is left over and which wishes are due.' : 'A card with what you bought today and what is left.') + ' It shows the first time you open ' + APP + ' after this time.'),
-    seg([['', 'Off'], ...(brief ? ['07:00', '08:00', '09:00', '10:00'] : ['18:00', '20:00', '21:00', '22:00']).map((t) => [t, clockText(t)])], now, (v) => { store.set(kind, v || null); own.value = v; }), h('label', { class: 'f' }, 'Or another time', own)], backDone());
+    Ears && h('label', { class: 'f' }, 'Voice language', tongue)], backDone());
 }
 function searchSheet() {
   const out = h('div'), input = h('input', { id: 'find', class: 'field', type: 'search', dir: 'auto', autocomplete: 'off', placeholder: 'Milk, shoes, a note…', 'aria-label': 'Search', oninput: () => draw() });
@@ -384,7 +364,6 @@ const copy = async (text, done) => { try { await navigator.clipboard.writeText(t
 async function exportSheet() {
   let code = '';
   const pics = {}, at = +store.get('backed'), backedUp = () => store.set('backed', Date.now());
-  const link = () => location.origin + location.pathname + '#import=' + code;
   const asText = () => listName() + '\n' + here().filter((x) => !x.done && !onWay(x)).map((x) => '• ' + x.name + (x.qty ? ' ' + showQty(x.qty) : '')).join('\n');
   const share = async (what, text, done) => { if (!navigator.share) return copy(text, done); try { await navigator.share(what); return true; } catch (e) { return e.name !== 'AbortError' && copy(text, done); } };
   const save = async () => {
@@ -395,8 +374,7 @@ async function exportSheet() {
       toast('Backup made. Keep the file somewhere safe.');
     } catch (e) { toast(e.name === 'AbortError' ? 'No backup saved' : 'I couldn’t save a backup. Please try again.'); }
   };
-  const ways = [opt('💾', 'Save a backup file', 'With photos', save, { id: 'x-file' }), opt('📋', 'Copy a backup code', 'No photos', async () => { if (await copy(code, 'Copied. Paste it somewhere safe.')) backedUp(); }, { id: 'x-code' }),
-    opt('🔗', 'Share a transfer link', 'No photos', async () => { if (await share({ url: link() }, link(), 'Link copied')) backedUp(); }, { id: 'x-link' })];
+  const ways = [opt('💾', 'Save a backup file', 'With photos', save, { id: 'x-file' }), opt('📋', 'Copy a backup code', 'No photos', async () => { if (await copy(code, 'Copied. Paste it somewhere safe.')) backedUp(); }, { id: 'x-code' })];
   sheet('Export or share', [muted('Everything lives only on this phone. ' + (at ? 'Last backup: ' + dateText(dayKey(new Date(at)), { day: 'numeric', month: 'long' }) + '.' : 'You haven’t saved a backup yet.')), opts(ways),
     h3('Send this list to someone'), opts(opt('💬', 'Share as text', 'WhatsApp, Notes…', () => share({ text: asText() }, asText(), 'List copied')))], backDone());
   // Photos and the code are made ready now, because iPhone only shares right at the tap, without waiting
@@ -425,25 +403,20 @@ async function takeText(text) {
   sheet('Add ' + plural(found.length, 'thing') + '?', [muted('To ' + listName()), opts(found.slice(0, 30).map((x) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, emojiOf(x)), h('b', { dir: 'auto' }, x.name), h('small', {}, x.qty && showQty(x.qty))))), found.length > 30 && muted('and ' + (found.length - 30) + ' more', 'margin-top:8px')],
     [btn('Cancel', closeSheet), btn('Add them', () => { closeSheet(); feed(found); }, 'btn go')]);
 }
-$('paste').onclick = async () => {
-  let text = '';
-  try { text = await navigator.clipboard.readText(); } catch {}
-  if (text.trim()) takeText(text); else importSheet();
-};
 function clean(b) { // nothing in a backup is trusted: every value is checked before it is used
   const ID = /^[a-z0-9]{1,40}$/i, arr = (a) => Array.isArray(a) ? a : [], text = (s, n = 80) => typeof s === 'string' ? s.trim().slice(0, n) : '', one = (v, ok) => typeof v === 'string' && ok(v) ? v : '';
   const time = (n) => Number.isFinite(n) && n > 0 ? Math.min(n, Date.now()) : 0, amount = (n) => Number.isFinite(n) && n > 0 && n < 1e8 ? n : 0, cat = (c) => one(c, (v) => Object.hasOwn(GROUPS, v)), id = (v) => one(v, (s) => ID.test(s));
   const pics = Object.entries(isObj(b.photos) ? b.photos : {}).filter(([k, url]) => id(k) && one(url, (u) => /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(u))), have = new Set(pics.map(([k]) => k));
   const extra = (x) => ({ cat: cat(x.cat), price: amount(x.price), note: text(x.note, 3000), link: safeLink(text(x.link, 2000)), photo: have.has(x.photo) || photoCache.has(x.photo) ? x.photo : '' });
-  const item = (d) => data({ ...extra(d), note: text(noSteps({ note: text(d.note, 3000), steps: arr(d.steps).filter((s) => text(s?.t)).slice(0, 30).map((s) => ({ t: text(s.t), d: s.d === true })) }).note, 3000), name: tidy(text(d.name)), done: d.done === true, at: time(d.at) || Date.now(), asked: time(d.asked), qty: text(d.qty, 20), urgent: d.urgent === true, low: d.low === true, nag: d.nag === true, wish: d.wish === true, list: id(d.list), shop: text(d.shop, 40), ordered: one(d.ordered, isDay), due: one(d.due, isDay),
-    day: one(d.day, isDay), time: one(d.time, isTime), rep: one(d.rep, isRep), back: isRep(d.rep) ? one(d.back, isDay) : '', date: isRep(d.rep) && d.date >= 1 && d.date <= 31 ? Math.floor(d.date) : 0, by: one(d.by, (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v))  });
+  const item = (d) => data({ ...extra(d), note: text(intoNote({ note: text(d.note, 3000), by: text(d.by), steps: arr(d.steps).filter((s) => text(s?.t)).slice(0, 30).map((s) => ({ t: text(s.t), d: s.d === true })) }).note, 3000), name: tidy(text(d.name)), done: d.done === true, at: time(d.at) || Date.now(), qty: text(d.qty, 20), urgent: d.urgent === true, low: d.low === true, nag: d.nag === true, wish: d.wish === true, list: id(d.list), shop: text(d.shop, 40), ordered: one(d.ordered, isDay), due: one(d.due, isDay),
+    day: one(d.day, isDay), time: one(d.time, isTime), rep: one(d.rep, isRep), back: isRep(d.rep) ? one(d.back, isDay) : '', got: d.done === true ? one(d.got, isDay) : '', date: isRep(d.rep) && d.date >= 1 && d.date <= 31 ? Math.floor(d.date) : 0 });
   return {
     pics,
     items: arr(b.items).filter((x) => Array.isArray(x) && id(x[0]) && text(x[1]?.name)).map(([k, d]) => [k, item(d)]),
     history: arr(b.history).filter((x) => Array.isArray(x) && text(x[1]?.name)).map(([, p]) => ({ ...Object.fromEntries(Object.entries(extra(p)).filter(([, v]) => v)), name: tidy(text(p.name)), n: Math.max(0, Math.floor(+p.n) || 0), ...(typeof p.fav === 'boolean' && { fav: p.fav }) })),
     bought: arr(b.bought).filter((x) => text(x?.name) && time(x.at)).map((x) => ({ id: id(x.id), name: tidy(text(x.name)), at: time(x.at), ...(cat(x.cat) && { cat: x.cat }), ...(text(x.qty, 20) && { qty: text(x.qty, 20) }), ...(amount(x.cost) && { cost: x.cost }), ...(x.wish === true && { wish: true }) })),
     lists: arr(b.lists).filter((l) => id(l?.id) && tidy(text(l.name, 30))).map((l) => ({ id: l.id, name: tidy(text(l.name, 30)) })),
-    game: isObj(b.game) ? cleanGame(b.game) : null,
+    game: isObj(b.game) ? cleanGame({ ...b.game, badges: {} }) : null,
     settings: { money: text(b.money, 8), name: text(b.name, 30), theme: one(b.theme, (v) => THEMES.some(([k]) => k === v)), wear: one(b.wear, (v) => WEAR.some((w) => w.id === v)), animal: one(b.animal, (v) => Object.hasOwn(ANIMALS, v)) }
   };
 }
@@ -461,7 +434,6 @@ function previewSheet(raw) {
     keep.past();
     if (b.game) { // progress only ever goes up
       for (const k of COUNTS) game[k] = Math.max(game[k], b.game[k]);
-      game.badges = { ...b.game.badges, ...game.badges };
       game.paid = { ...b.game.paid, ...game.paid };
       keep.game();
     }
@@ -471,7 +443,7 @@ function previewSheet(raw) {
     closeSheet();
     toast(add.length ? 'Brought in ' + plural(add.length, 'item') : 'Everything in there is already here');
   };
-  sheet('Bring this in?', [muted('It adds what’s missing and never replaces what’s here.'), big(add.length, add.length === 1 ? 'new item' : 'new items', [plural(b.bought.length, 'thing') + ' in the bought history', b.game && 'Level ' + levelOf(b.game.xp) + ', ' + plural(Object.keys(b.game.badges).length, 'badge')]),
+  sheet('Bring this in?', [muted('It adds what’s missing and never replaces what’s here.'), big(add.length, add.length === 1 ? 'new item' : 'new items', [plural(b.bought.length, 'thing') + ' in the bought history', b.game && 'Level ' + levelOf(b.game.xp)]),
     add.length > 0 && h('div', { style: 'margin-top:12px' }, opts(add.slice(0, 8).map(([, d]) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, emojiOf(d)), h('b', { dir: 'auto' }, d.name))), add.length > 8 && h('div', { class: 'opt' }, 'and ' + (add.length - 8) + ' more')))],
   [btn('Cancel', closeSheet), btn('Import', take, 'btn go')]);
 }

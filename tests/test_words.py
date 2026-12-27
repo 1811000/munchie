@@ -27,7 +27,7 @@ with app() as p:
         'weekend bag': {'name': 'weekend bag'}, 'daily vitamins': {'name': 'daily vitamins'}, 'get well card': {'name': 'get well card'},
         '7up': {'name': '7up'}, 'sun cream': {'name': 'sun cream'}, 'today': {'name': 'today'}, 'TV 55 inch': {'name': 'TV 55 inch'}, 'soap 25pm': {'name': 'soap 25pm'},
     }.items(): eq((text, parse(text)), (text, want))
-    eq(g.evaluate('parseWish("someday an espresso machine by march")'), {'name': 'espresso machine', 'by': '2027-03'})
+    eq(g.evaluate('parseWish("someday an espresso machine by march")'), {'name': 'espresso machine', 'note': 'Maybe by March 2027'})
     eq(g.evaluate('parseWish("milk")'), None)
     eq(g.evaluate('''split("I'm gonna need diet sugar, please").map(parse)'''), [{'name': 'diet sugar'}])
     eq(g.evaluate('[command("I bought the milk"), command("remove milk from my list"), command("milk")]'), [{'act': 'bought', 'name': 'milk'}, {'act': 'remove', 'name': 'milk'}, None])

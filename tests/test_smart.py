@@ -40,7 +40,7 @@ with app() as p:
     eq((t['qty'], t['day'], t['time'], t['urgent'], t.get('cat')), ('2 kg', day, '18:00', True, None))
     eq((s['Mystery thing']['cat'], s['Mystery thing']['rep'], s['Mystery thing']['price']), ('home', 'd7', 40))
     eq((s['Milk']['qty'], s['Milk']['note'], s['Bread']['done']), ('4', 'Full fat', True)); assert 'Lamp' not in s and 'Gone' not in s
-    eq((s['Espresso machine']['wish'], s['Espresso machine']['by']), (True, '2031-03')); eq(saved(g, 'removed')[0]['id'], 'l1'); eq(g.input_value('#new'), '')
+    eq((s['Espresso machine']['wish'], s['Espresso machine']['note']), (True, 'Maybe by March 2031')); eq(saved(g, 'removed')[0]['id'], 'l1'); eq(g.input_value('#new'), '')
 
     # one Undo takes all of it back
     assert 'Added Tomatoes 2 kg' in g.inner_text('#toast'), g.inner_text('#toast'); assert 'Bought Bread' in g.inner_text('#toast')
