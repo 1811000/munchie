@@ -59,6 +59,7 @@ python tests/test_list.py     # list, adding, editing, swipes
 python tests/test_plan.py     # days, repeats, wishes, trips, levels
 python tests/test_moving.py   # an old saved list, backup, updates
 python tests/test_orders.py   # online stores and orders on the way
+python tests/test_touch.py    # real finger movements: sheets and swipes
 python tests/test_smart.py    # Smart add, with a pretend AI
 ```
 

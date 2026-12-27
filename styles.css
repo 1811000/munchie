@@ -121,7 +121,7 @@ main { padding:0 14px; display:flex; flex-direction:column; gap:10px; margin-top
 
 /* Sheets */
 dialog { color:var(--text); border:0 } dialog::backdrop { background:rgba(24,8,34,.55) } html:has(dialog[open]) { overflow:hidden }
-#sheet { width:100%; max-width:560px; max-height:calc(var(--vh,100dvh)*.92); margin:auto auto var(--kb,0); scroll-padding-bottom:96px; padding:0; border-radius:28px 28px 0 0; background:var(--bg); overflow:hidden auto; overscroll-behavior:contain; touch-action:pan-y pinch-zoom; scrollbar-width:none } #sheet[open] { animation:up .28s cubic-bezier(.25,1,.4,1) } @keyframes up { from { transform:translateY(60%) } }
+#sheet { width:100%; max-width:560px; max-height:calc(var(--vh,100dvh)*.92); margin:auto auto var(--kb,0); scroll-padding-bottom:96px; padding:0; border-radius:28px 28px 0 0; background:var(--bg); overflow:hidden auto; overscroll-behavior:contain; touch-action:pan-y pinch-zoom; scrollbar-width:none; transition:transform .2s } #sheet[open] { animation:up .28s cubic-bezier(.25,1,.4,1) } @keyframes up { from { transform:translateY(60%) } }
 #sheet-in { padding:0 18px calc(18px + env(safe-area-inset-bottom)); overflow-x:clip } .grab { display:block; width:100%; height:26px; touch-action:none } .grab::before { content:""; display:block; width:42px; height:5px; margin:0 auto; border-radius:3px; background:var(--sub); opacity:.45 }
 #sheet h2 { margin-bottom:10px } #sheet p, #sheet h2, #sub, .banner { overflow-wrap:anywhere } #sheet h2:focus { outline:0 }
 .acts { position:sticky; bottom:0; display:flex; gap:8px; margin:18px -18px calc(-18px - env(safe-area-inset-bottom)); padding:12px 18px calc(14px + env(safe-area-inset-bottom)); background:var(--bg) }

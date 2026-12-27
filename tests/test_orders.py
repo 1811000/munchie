@@ -4,8 +4,10 @@ import datetime
 AT = datetime.datetime(2026, 12, 29, 9, 0)  # a Tuesday
 D = lambda n: (AT + datetime.timedelta(days=n)).strftime('%Y-%m-%d')
 item = lambda i, name, **m: [i, {'name': name, 'done': False, 'at': int(AT.timestamp() * 1000) - 1000, **m}]
+AMAZON, JUMIA, TALABAT = {'name': 'Amazon.eg', 'url': 'https://www.amazon.eg/s?k={q}'}, {'name': 'Jumia', 'url': 'https://www.jumia.com.eg/catalog/?q={q}'}, {'name': 'Talabat', 'url': 'https://www.talabat.com/egypt'}
+STORES = [AMAZON, JUMIA, TALABAT]
 with app() as p:
-    g = p.open({'items': [item('a', 'Headphones', cat='web', price=900), item('b', 'Milk'), item('c', 'شاي أحمد', cat='web')]}, at=AT, permissions=['clipboard-read', 'clipboard-write'])
+    g = p.open({'items': [item('a', 'Headphones', cat='web', price=900), item('b', 'Milk'), item('c', 'شاي أحمد', cat='web')], 'stores': STORES}, at=AT, permissions=['clipboard-read', 'clipboard-write'])
     g.context.route(lambda u: 'localhost' not in u, lambda r: r.fulfill(body='store', content_type='text/html'))
 
     # an online thing has a search in the favorite store on its row; others do not
@@ -15,14 +17,14 @@ with app() as p:
     eq(other.value.url, 'https://www.amazon.eg/s?k=Headphones'); other.value.close(); g.clock.run_for(600)
 
     # back in the app the stores are there, with the order form one tap away
-    links = g.locator('#sheet a.opt'); eq(links.count(), 3); eq(links.nth(1).get_attribute('href'), 'https://www.noon.com/egypt-en/search/?q=Headphones')
+    links = g.locator('#sheet a.opt'); eq(links.count(), 3); eq(links.nth(1).get_attribute('href'), 'https://www.jumia.com.eg/catalog/?q=Headphones')
     with g.context.expect_page() as other: links.nth(2).click()
     eq(other.value.url, 'https://www.talabat.com/egypt'); other.value.close()
     g.bring_to_front(); eq(g.evaluate('navigator.clipboard.readText()'), 'Headphones')
     tap(g, '📦 I ordered it'); eq(g.locator('#sheet [aria-pressed=true]').first.inner_text(), 'Talabat')
-    tap(g, 'Noon'); tap(g, 'In 3 days'); tap(g, 'Save')
-    x = saved(g)['Headphones']; eq((x['shop'], x['ordered'], x['due']), ('Noon', D(0), D(3)))
-    assert 'On the way' in g.inner_text('#list') and 'Noon · comes' in row(g, 'Headphones').inner_text()
+    tap(g, 'Jumia'); tap(g, 'In 3 days'); tap(g, 'Save')
+    x = saved(g)['Headphones']; eq((x['shop'], x['ordered'], x['due']), ('Jumia', D(0), D(3)))
+    assert 'On the way' in g.inner_text('#list') and 'Jumia · comes' in row(g, 'Headphones').inner_text()
     eq(g.inner_text('#sub'), '2 to get · 1 on the way')
 
     # never ordered twice
@@ -38,29 +40,32 @@ with app() as p:
     row(g, 'Headphones').locator('.name').click(); tap(g, 'Not ordered'); x = saved(g)['Headphones']; assert 'ordered' not in x and not x['done']
 
     # telling it
-    feed(g, 'I ordered the milk from Noon'); eq(g.locator('#sheet [aria-pressed=true]').first.inner_text(), 'Noon'); tap(g, 'Tomorrow'); tap(g, 'Save'); eq(saved(g)['Milk']['due'], D(1))
+    feed(g, 'I ordered the milk from Jumia'); eq(g.locator('#sheet [aria-pressed=true]').first.inner_text(), 'Jumia'); tap(g, 'Tomorrow'); tap(g, 'Save'); eq(saved(g)['Milk']['due'], D(1))
     feed(g, 'I ordered a desk lamp'); tap(g, 'Save'); eq(saved(g)['desk lamp']['ordered'], D(0)); assert 'due' not in saved(g)['desk lamp']
     feed(g, 'طلبت شاي أحمد من نون'); tap(g, 'Cancel')
 
     # Arabic names go into the address safely, and stores can be changed
     row(g, 'شاي أحمد').locator('.name').click(); tap(g, '🔎 Find it online'); tap(g, 'Choose stores')
-    g.locator('#sheet').get_by_role('button', name='Noon, make it your favorite').click(); tap(g, 'Remove Talabat'); g.fill('#st-new', 'not a site'); tap(g, 'Add'); eq(len(saved(g, 'stores')), 2)
+    g.locator('#sheet').get_by_role('button', name='Jumia, make it your favorite').click(); tap(g, 'Remove Talabat'); g.fill('#st-new', 'not a site'); tap(g, 'Add'); eq(len(saved(g, 'stores')), 2)
     g.fill('#st-new', 'www.ikea.com/eg/en/'); tap(g, 'Add'); tap(g, 'Done')
-    eq([s['name'] for s in saved(g, 'stores')], ['Noon', 'Amazon.eg', 'ikea.com/eg/en'])
-    href = links.nth(0).get_attribute('href'); assert 'noon.com' in href and '%D8%B4' in href
+    eq([s['name'] for s in saved(g, 'stores')], ['Jumia', 'Amazon.eg', 'ikea.com/eg/en'])
+    href = links.nth(0).get_attribute('href'); assert 'jumia.com' in href and '%D8%B4' in href
     assert 'site%3Aikea.com%2Feg%2Fen%20%D8%B4' in links.nth(2).get_attribute('href')
     eq(links.nth(0).get_attribute('rel'), 'noopener noreferrer'); tap(g, 'Close')
 
     # late, on the plan, and reminders keep quiet about it
-    g = p.open({'items': [item('a', 'Shoes', ordered=D(-5), due=D(-1), shop='Noon', day=D(-3)), item('b', 'Bag', ordered=D(-1), due=D(0)), item('c', 'Bread')]}, at=AT)
+    g = p.open({'items': [item('a', 'Shoes', ordered=D(-5), due=D(-1), shop='Jumia', day=D(-3)), item('b', 'Bag', ordered=D(-1), due=D(0)), item('c', 'Bread')]}, at=AT)
     assert 'should be here by now' in row(g, 'Shoes').inner_text()
     eq(g.evaluate('[overdue().length, items().filter(onWay).length]'), [0, 2])
     g.get_by_role('button', name='Plan', exact=True).click(); g.wait_for_timeout(50); t = g.inner_text('#v-plan'); assert 'Shoes' in t and 'Bag' in t and 'Orders on the way' in t, t
 
     # a wish that gets ordered becomes a thing on the list; damaged stores fall back
     g = p.open({'items': [item('w', 'Camera', wish=True)], 'stores': '[{"name":"x","url":"javascript:alert(1)"}]'}, at=AT)
-    eq(g.evaluate('stores.length'), 3)
+    eq(g.evaluate('stores.map((s) => s.name)'), ['Amazon.eg', 'Talabat'])
     g.evaluate('orderSheet(get("w"))'); tap(g, 'Save'); x = saved(g)['Camera']; assert x['ordered'] and not x.get('wish'), x
+    # Noon came with version 8 and is gone, also where the stores were saved
+    g = p.open({'items': [item('a', 'Rice', shop='Noon', ordered=D(0))], 'stores': [{'name': 'Noon', 'url': 'https://www.noon.com/egypt-en/search/?q={q}'}, TALABAT, AMAZON]}, at=AT)
+    eq(g.evaluate('stores.map((s) => s.name)'), ['Talabat', 'Amazon.eg']); g.evaluate('storesSheet()'); assert 'Noon' not in g.inner_text('#sheet')
     # on an iPhone, Talabat opens its app in place, with the name copied
     g = p.open({'items': [item('a', 'Rice', cat='web')], 'stores': [{'name': 'Talabat', 'url': 'https://www.talabat.com/egypt'}]}, at=AT, permissions=['clipboard-read', 'clipboard-write'], user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
     link = row(g, 'Rice').locator('.link'); eq((link.get_attribute('href'), link.get_attribute('target')), ('talabat://', None)); link.click(); g.clock.run_for(600)
