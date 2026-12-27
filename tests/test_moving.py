@@ -27,7 +27,7 @@ with app() as p:
         if text: bring(n, text)
         else: n.wait_for_timeout(1200)
         tap(n, 'Import'); n.wait_for_timeout(200)
-        eq({k: v for k, v in saved(n).items()}, {d['name']: d for _, d in ITEMS})
+        eq({k: v for k, v in saved(n).items()}, {**{d['name']: d for _, d in ITEMS}, 'Milk': {**{k: v for k, v in ITEMS[0][1].items() if k != 'steps'}, 'note': 'x ✓'}}) # a checklist becomes part of the note
         eq((n.evaluate('document.documentElement.dataset.theme'), saved(n, 'game')['xp'], len(saved(n, 'bought'))), ('ocean', 400, 1))
         bring(n, code); assert '0\n' in n.inner_text('#sheet .big'), 'a second time adds nothing'
     # a backup from the previous version

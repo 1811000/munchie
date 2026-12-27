@@ -59,8 +59,7 @@ function fillRow(li, x) {
   q('.name').textContent = x.name;
   q('.qty').textContent = x.qty ? showQty(x.qty) : '';
   const when = [x.day && x.day !== day && DayText(x.day), x.time && clockText(x.time)].filter(Boolean).join(' ');
-  const steps = x.steps?.length && x.steps.filter((s) => s.d).length + '/' + x.steps.length + ' steps';
-  q('.info').textContent = (x.done ? [x.back && 'Back ' + dayText(x.back)] : onWay(x) ? ['📦 ' + orderText(x), x.price && cash(cost(x)), x.note] : [when, x.price && cash(cost(x)), steps, x.rep && repText(x.rep), x.low && 'No rush', x.note]).filter(Boolean).join(' · ');
+  q('.info').textContent = (x.done ? [x.back && 'Back ' + dayText(x.back)] : onWay(x) ? ['📦 ' + orderText(x), x.price && cash(cost(x)), x.note] : [when, x.price && cash(cost(x)), x.rep && repText(x.rep), x.low && 'No rush', x.note]).filter(Boolean).join(' · ');
   q('.info').hidden = !q('.info').textContent;
   q('.info').classList.toggle('late', !x.done && !!dayOf(x) && dayOf(x) < today());
   q('.tick').setAttribute('aria-label', (onWay(x) ? 'It’s here: ' : 'Bought ') + x.name);
@@ -259,7 +258,7 @@ function feed(list) {
       if (Object.keys(details).length) { Object.assign(twin, details); changes.set(twin.id, data(twin)); }
       continue;
     }
-    const y = { ...details, id: twin ? twin.id : newId(), name, at: Date.now() - added.length, list: listField(current), rep: x.rep || twin?.rep, steps: twin?.steps?.map((s) => ({ ...s, d: false })) };
+    const y = { ...details, id: twin ? twin.id : newId(), name, at: Date.now() - added.length, list: listField(current), rep: x.rep || twin?.rep };
     for (const k of ['cat', 'price', 'note', 'link', 'photo']) y[k] = x[k] || old[k] || twin?.[k];
     remember(name, {}, 1);
     if (twin) near.splice(near.indexOf(twin), 1);

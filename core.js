@@ -39,21 +39,22 @@ const ICON = {
 // What can't be read is left out, never allowed to stop the app from opening; the untouched text stays in 'damaged'.
 const named = (x) => isObj(x) && typeof x.name === 'string' && !!x.name.trim(), pairs = (l) => l.filter((e) => Array.isArray(e) && typeof e[0] === 'string' && named(e[1]));
 const readItems = () => new Map(pairs(store.json('items', Array.isArray, [])).map(([id, d]) => [id, mend(d)]));
+const noSteps = ({ steps, ...x }) => steps?.length ? { ...x, note: [x.note, steps.map((s) => s.t + (s.d ? ' ✓' : '')).join(', ')].filter(Boolean).join('\n') } : x; // items had a checklist before version 20: it moves into the note
 function mend(d) {
   const x = { ...d, at: Number.isFinite(d.at) ? d.at : Date.now() }, fits = { day: isDay, ordered: isDay, due: isDay, back: isDay, time: isTime, rep: isRep, price: Number.isFinite, date: Number.isFinite, steps: (l) => Array.isArray(l) && l.every((s) => typeof s?.t === 'string') };
   for (const k of ['cat', 'qty', 'note', 'link', 'photo', 'list', 'by', 'shop']) fits[k] = (v) => typeof v === 'string';
   for (const k in fits) if (x[k] !== undefined && !fits[k](x[k])) delete x[k];
-  return x;
+  return noSteps(x);
 }
 let all = readItems();
 if (store.get('items') && all.size !== store.json('items', Array.isArray, 0).length) store.set('damaged', store.get('items'));
 const waiting = store.json('pending', Array.isArray, []).filter((e) => Array.isArray(e) && typeof e[0] === 'string' && (!e[1] || named(e[1]))); // earlier versions kept unsaved changes apart
 if (waiting.length) {
-  for (const [id, d] of waiting) d ? all.set(id, d) : all.delete(id);
+  for (const [id, d] of waiting) d ? all.set(id, mend(d)) : all.delete(id);
   if (store.set('items', JSON.stringify([...all]))) store.set('pending', '[]');
 }
 const firstRun = !all.size && !store.get('history');
-const FIELDS = ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'nag', 'steps', 'wish', 'by', 'date', 'shop', 'ordered', 'due'];
+const FIELDS = ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'nag', 'wish', 'by', 'date', 'shop', 'ordered', 'due'];
 const data = (x) => {
   const d = { name: x.name, done: !!x.done, at: x.at };
   for (const k of FIELDS) if (Array.isArray(x[k]) ? x[k].length : x[k]) d[k] = x[k];
@@ -67,7 +68,7 @@ let past = readPast(); // by lower-case name: { name, n: times fed, fav, cat, pr
 if (!store.get('history')) for (const x of items()) past.set(keyOf(x.name), { name: x.name, n: 1 });
 const readBought = () => store.json('bought', Array.isArray, []).filter((b) => named(b) && Number.isFinite(b.at));
 let bought = readBought(); // { id, name, at, qty, cost, cat, wish }
-const readRemoved = () => store.json('removed', Array.isArray, []).filter((r) => named(r?.item) && Date.now() - r.at < 30 * DAY);
+const readRemoved = () => store.json('removed', Array.isArray, []).filter((r) => named(r?.item) && Date.now() - r.at < 30 * DAY).map((r) => ({ ...r, item: mend(r.item) }));
 let removed = readRemoved();
 const readLists = () => store.json('lists', (l) => Array.isArray(l) && l.every(named) && l.some((x) => x.id === 'main'), [{ id: 'main', name: 'My list' }]);
 let lists = readLists();
@@ -428,7 +429,7 @@ function setDone(x, done) {
 }
 function wake() { // things that repeat come back when their day arrives
   const due = items().filter((x) => x.done && x.rep && x.back && x.back <= today());
-  if (due.length) change(due.map((x) => [x.id, data({ ...x, done: false, day: x.back, back: undefined, at: Date.now(), steps: x.steps?.map((s) => ({ ...s, d: false })) })]));
+  if (due.length) change(due.map((x) => [x.id, data({ ...x, done: false, day: x.back, back: undefined, at: Date.now() })]));
   return due.length;
 }
 
