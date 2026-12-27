@@ -253,15 +253,18 @@ function sheet(title, kids, acts) {
   if (!s.open) s.showModal();
   s.scrollTop = 0;
   head.focus({ preventScroll: true });
-  let from = null;
-  grab.onpointerdown = (e) => { from = e.clientY; grab.setPointerCapture(e.pointerId); };
-  grab.onpointermove = (e) => { if (from !== null) s.style.transform = 'translateY(' + Math.max(0, e.clientY - from) + 'px)'; };
+  let from = null; // a mouse pulls the handle; a finger can pull anywhere, below
+  grab.onpointerdown = (e) => { if (e.pointerType === 'touch') return; from = e.clientY; grab.setPointerCapture(e.pointerId); };
+  grab.onpointermove = (e) => { if (from !== null) pullSheet(e.clientY - from); };
   grab.onpointerup = grab.onpointercancel = (e) => {
-    const far = e.type === 'pointerup' && from !== null && e.clientY - from > 90;
-    from = null; s.style.transform = '';
-    if (far) (leave || closeSheet)();
+    if (from === null) return;
+    const d = e.clientY - from;
+    from = null;
+    dropSheet(e.type === 'pointerup' && d > 90);
   };
 }
+const pullSheet = (d) => { $('sheet').style.transition = 'none'; $('sheet').style.transform = 'translateY(' + Math.max(0, d) + 'px)'; };
+const dropSheet = (far) => { $('sheet').style.transition = far ? 'none' : ''; $('sheet').style.transform = ''; if (far) (leave || closeSheet)(); };
 const closeSheet = () => $('sheet').close();
 const putBack = () => document.body.append($('toast'), $('fx'));
 $('sheet').onclick = (e) => { if (e.target === $('sheet') && e.clientY < $('sheet').getBoundingClientRect().top) (leave || closeSheet)(); };
@@ -276,16 +279,29 @@ const seg = (choices, value, onpick) => {
 };
 
 // iPhone passes a swipe on to the page behind when a sheet has nothing more to scroll; such a swipe stops here
-let touch = [0, 0];
-document.addEventListener('touchstart', (e) => { touch = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+// With the top of the sheet in view, pulling down from anywhere on it moves the sheet and closes it
+let touch = [0, 0, 0], pulled = null; // pulled: how far the sheet has been pulled, null when it is not
+document.addEventListener('touchstart', (e) => {
+  if (pulled !== null) { pulled = null; dropSheet(false); } // a second finger calls it off
+  touch = [e.touches[0].clientX, e.touches[0].clientY, e.timeStamp];
+}, { passive: true });
+document.addEventListener('touchend', (e) => {
+  if (pulled === null) return;
+  const d = pulled;
+  pulled = null;
+  dropSheet(d > 90 || (d > 35 && d / Math.max(1, e.timeStamp - touch[2]) > .5)); // far enough, or a flick
+});
+document.addEventListener('touchcancel', () => { if (pulled !== null) { pulled = null; dropSheet(false); } });
 document.addEventListener('touchmove', (e) => {
   if (topmost() === document.body || e.touches.length > 1 || !e.cancelable) return;
   const dx = e.touches[0].clientX - touch[0], dy = e.touches[0].clientY - touch[1];
+  if (pulled !== null) { e.preventDefault(); pullSheet(pulled = dy); return; }
   if (Math.abs(dx) > Math.abs(dy)) return;
   for (let n = e.target; n?.nodeType === 1 && n !== document.body; n = n.parentNode) {
     if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY) && (dy < 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return;
   }
   e.preventDefault();
+  if (dy > 6 && topmost() === $('sheet') && $('sheet').contains(e.target)) pullSheet(pulled = dy);
 }, { passive: false });
 // Sheets and the small add box sit above the keyboard
 const sight = window.visualViewport;

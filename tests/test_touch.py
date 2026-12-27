@@ -1,0 +1,37 @@
+"""Real finger movements: pulling sheets down and swiping rows."""
+from app import *
+with app() as p:
+    g = p.open({'items': [['a', {'name': 'Milk', 'done': False, 'at': now()}], ['b', {'name': 'Eggs', 'done': False, 'at': now()}]]}, is_mobile=True)
+    c = g.context.new_cdp_session(g)
+    def drag(x, y, dx, dy, ms=25, lift=True, steps=12):
+        t = lambda kind, pts: c.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
+        t('touchStart', [{'x': x, 'y': y}])
+        for i in range(1, steps + 1): t('touchMove', [{'x': x + dx * i / steps, 'y': y + dy * i / steps}]); g.wait_for_timeout(ms)
+        if lift: t('touchEnd', [])
+        g.wait_for_timeout(250)
+    is_open = lambda: g.evaluate('document.getElementById("sheet").open')
+    edit = lambda: (g.evaluate('closeSheet()'), g.wait_for_timeout(50), row(g, 'Milk').locator('.name').click(), g.wait_for_timeout(350))
+    middle = lambda sel: (lambda b: (b['x'] + b['width'] / 2, b['y'] + b['height'] / 2))(g.locator(sel).first.bounding_box())
+
+    # from the handle, the title, a text box and a button, slowly and with a flick
+    for sel in ('#sheet .grab', '#sheet h2', '#sheet input', '#sheet .seg button'):
+        edit(); x, y = middle(sel); drag(x, y, 4, 160); assert not is_open(), 'pull from ' + sel
+    edit(); x, y = middle('#sheet h2'); drag(x, y, 0, 80, 0, steps=3); assert not is_open(), 'flick'
+    # a short pull goes back, and does not press what is under the finger
+    edit(); x, y = middle('#sheet .seg button'); before = g.inner_text('#sheet [aria-pressed=true]') if g.locator('#sheet [aria-pressed=true]').count() == 1 else g.locator('#sheet [aria-pressed=true]').all_inner_texts()
+    drag(x, y, 0, 40, 40); assert is_open(); eq(g.evaluate('document.getElementById("sheet").style.transform'), ''); eq(g.locator('#sheet [aria-pressed=true]').all_inner_texts(), before)
+    # it follows the finger
+    drag(x, y, 0, 80, 5, lift=False); assert '80px' in g.evaluate('document.getElementById("sheet").style.transform'); c.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); g.wait_for_timeout(250); assert is_open()
+    # scrolling up and down inside does not close it
+    drag(200, 650, 0, -300, 8); top = g.evaluate('document.getElementById("sheet").scrollTop'); assert top > 50, top
+    drag(200, 400, 0, 120, 8); assert is_open(); assert g.evaluate('document.getElementById("sheet").scrollTop') < top
+    # sideways does nothing
+    edit(); drag(300, 500, -200, 5, 5); assert is_open()
+    # what was typed is kept
+    g.fill('#sheet input', 'Oat milk'); x, y = middle('#sheet h2'); drag(x, y, 0, 200); assert not is_open(); assert 'Oat milk' in saved(g)
+
+    # rows: left is bought, right is need it now, down scrolls
+    x, y = middle('#list .item:has-text("Eggs") .name'); drag(x + 60, y, -200, 4, 8); assert saved(g)['Eggs']['done']
+    x, y = middle('#list .item:has-text("Oat milk") .name'); drag(x, y, 200, 4, 8); assert saved(g)['Oat milk']['urgent']
+    eq(p.errors, [])
+print('touch ok')

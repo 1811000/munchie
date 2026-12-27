@@ -2,14 +2,13 @@
 // {q} in an address is the thing's name. Talabat has no link that opens a search, so the name is copied to paste there.
 const KNOWN_STORES = [
   { name: 'Amazon.eg', url: 'https://www.amazon.eg/s?k={q}' },
-  { name: 'Noon', url: 'https://www.noon.com/egypt-en/search/?q={q}' },
   { name: 'Talabat', url: 'https://www.talabat.com/egypt' },
   { name: 'Jumia', url: 'https://www.jumia.com.eg/catalog/?q={q}' },
   { name: 'Google Shopping', url: 'https://www.google.com/search?udm=28&q={q}' }
 ];
 const APPS = /iPhone|iPad|iPod/.test(navigator.userAgent) ? { Talabat: 'talabat://' } : {}; // opens the app itself; the address comes from Talabat's own pages, which give none for a search
 const isStore = (s) => named(s) && typeof s.url === 'string' && /^https:/.test(safeLink(s.url.replace('{q}', 'x')));
-const readStores = () => store.json('stores', (l) => Array.isArray(l) && l.every(isStore), KNOWN_STORES.slice(0, 3));
+const readStores = () => store.json('stores', (l) => Array.isArray(l) && l.every(isStore), KNOWN_STORES.slice(0, 2)).filter((s) => !s.url.startsWith('https://www.noon.com/egypt-en/search/')); // version 8 started with Noon, which was not wanted
 let stores = readStores(); // the first one is the favorite
 const keepStores = () => { store.set('stores', JSON.stringify(stores)); render(); };
 const storeLink = (s, x) => APPS[s.name] || s.url.replace('{q}', encodeURIComponent(x.name));
