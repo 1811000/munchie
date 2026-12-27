@@ -15,7 +15,7 @@ function makeRow(id) {
     h('a', { class: 'link', target: '_blank', rel: 'noopener noreferrer', svg: ICON.link }),
     h('button', { type: 'button', class: 'pic', onclick: withMe((x) => photoSheet(x, q('.pic img').src)) }, h('img', { alt: '' })),
     h('span', { class: 'badge', 'aria-hidden': 'true' })));
-  // Swipe left: bought. Swipe right: need it now.
+  // Swipe left: delete. Swipe right: need it now.
   const row = q('.row');
   let start = null, dx = 0, swiped = false, began = 0;
   const reset = () => { start = null; dx = 0; row.style.transform = ''; li.classList.remove('left', 'right'); };
@@ -26,16 +26,22 @@ function makeRow(id) {
     if (!x || (!dx && (Math.abs(d) < 12 || Math.abs(d) < Math.abs(e.clientY - start[1])))) return;
     if (!swiped) { swiped = true; row.setPointerCapture(e.pointerId); }
     dx = x.done ? Math.min(0, d) : d;
-    q('.swipe').textContent = dx < 0 ? (x.done ? 'Not yet' : onWay(x) ? 'It’s here' : 'Bought') : x.urgent ? 'Not urgent' : 'Need it now';
+    q('.swipe').textContent = dx < 0 ? '🗑️ Delete' : x.urgent ? 'Not urgent' : 'Need it now';
     row.style.transform = 'translateX(' + dx + 'px)';
     li.classList.toggle('right', dx > 0);
     li.classList.toggle('left', dx < 0);
   };
   row.onpointerup = (e) => {
     const d = dx, x = get(id), flick = Math.abs(d) > 35 && Math.abs(d) / Math.max(1, e.timeStamp - began) > .5; // px per ms
+    if (x && d < 0 && (d < -90 || flick) && !calm.matches) { // it glides out first
+      start = null; dx = 0;
+      const gone = () => { reset(); const now = get(id); if (now) discard(now); };
+      row.animate([{ transform: 'translateX(' + d + 'px)' }, { transform: 'translateX(-105%)' }], { duration: 150, easing: 'ease-in' }).onfinish = gone;
+      return;
+    }
     reset();
     if (!x || (Math.abs(d) < 90 && !flick)) return;
-    if (d < 0) setDone(x, !x.done);
+    if (d < 0) discard(x);
     else { patch(x, { urgent: !x.urgent, low: undefined }); show(id); say(x.urgent ? 'Okay, no rush.' : 'Need it now? I’m on it!'); }
   };
   row.onpointercancel = reset;
