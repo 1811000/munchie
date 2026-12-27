@@ -79,7 +79,7 @@ function smartSheet(list) {
   const row = (t) => {
     const x = t.act === 'add' ? { ...picked(), ...t.x } : t.x, name = t.old ? t.old.name : x.name;
     const about = [DOES[t.act], x.day && '📅 ' + DayText(x.day), x.time && '🕒 ' + clockText(x.time), x.rep && '🔁 ' + repText(x.rep), x.by && 'By ' + monthText(x.by), x.price && cash(x.price), x.urgent ? '🔥 Need it now' : x.low ? '🌿 No rush' : (x.urgent === false || x.low === false) && '⭐ Normal', x.note];
-    return h('div', { class: 'opt smart' }, h('i', { 'aria-hidden': 'true' }, GROUPS[t.old ? groupOf(t.old) : groupOf(x)].emoji),
+    return h('div', { class: 'opt smart' }, h('i', { 'aria-hidden': 'true' }, emojiOf(t.old || x)),
       h('div', {}, h('b', { dir: 'auto' }, name + (x.qty ? ' ' + showQty(x.qty) : '')), h('small', { dir: 'auto' }, about.filter(Boolean).join(' · '))),
       btn('✕', () => { list = list.filter((y) => y !== t); if (list.length) draw(); else leave(); }, 'round', { 'aria-label': 'Leave out ' + name }));
   };

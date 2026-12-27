@@ -102,7 +102,9 @@ main { padding:0 14px; display:flex; flex-direction:column; gap:10px; margin-top
 .done .tick i { background:var(--ok); border-color:var(--ok); color:var(--card) }
 .body { flex:1; min-height:48px; text-align:start; overflow-wrap:anywhere } .name { font-size:calc(17px*var(--k)); font-weight:750 } .qty { color:var(--accent); font-weight:800; overflow-wrap:anywhere }
 .info { display:block; font-size:calc(13.5px*var(--k)); color:var(--sub) } .late { color:var(--accent); font-weight:800 }
-.badge, .pic { flex:none; width:42px; height:42px; border-radius:14px; display:grid; place-items:center; font-size:21px; background:color-mix(in srgb,var(--c) 15%,transparent) } .pic img { width:42px; height:42px; border-radius:14px; object-fit:cover }
+.badge, .pic { flex:none; width:42px; height:42px; border-radius:14px; display:grid; place-items:center; font-size:21px; background:color-mix(in srgb,var(--c) 15%,transparent) } .peek { flex:none; width:36px; height:36px; display:grid; place-items:center; font-size:25px } .peek[hidden] { display:none } .peek>* { font-style:normal; animation:peek .25s cubic-bezier(.2,1.5,.4,1) } .peek img { width:36px; height:36px; border-radius:11px; object-fit:cover } @keyframes peek { from { transform:scale(.4) } }
+.hot .badge, .hot .pic { position:relative } .hot .badge::after, .hot .pic::after { content:"🔥"; position:absolute; top:-7px; inset-inline-end:-6px; font-size:16px; line-height:1 }
+.pic img { width:42px; height:42px; border-radius:14px; object-fit:cover }
 .link { flex:none; width:40px; height:44px; display:grid; place-items:center; color:var(--accent) }
 .done { box-shadow:none } .done .row { background:color-mix(in srgb,var(--card) 55%,var(--bg)) } .done .name { text-decoration:line-through; color:var(--sub); font-weight:600 }
 #empty { padding:26px 20px 12px; text-align:center; color:var(--sub) } #empty b { display:block; margin:6px 0 2px; font:400 23px var(--fun); color:var(--text) } #empty .monster { width:112px; height:124px; margin:auto }

@@ -395,7 +395,7 @@ async function takeText(text) {
   if (/MU[12]\.|"app"/.test(text)) { importSheet('That backup code is damaged or cut short. Nothing changed.'); return; }
   const found = split(text.replace(/^\s*(?:[•\-*–☐☑✓✅]|\d+[.)])\s*/gm, '')).slice(0, 200).map(parse).filter((x) => x.name);
   if (!found.length) { importSheet('I couldn’t find anything to add in that.'); return; }
-  sheet('Add ' + plural(found.length, 'thing') + '?', [muted('To ' + listName()), opts(found.slice(0, 30).map((x) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, GROUPS[groupOf(x)].emoji), h('b', { dir: 'auto' }, x.name), h('small', {}, x.qty && showQty(x.qty))))), found.length > 30 && muted('and ' + (found.length - 30) + ' more', 'margin-top:8px')],
+  sheet('Add ' + plural(found.length, 'thing') + '?', [muted('To ' + listName()), opts(found.slice(0, 30).map((x) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, emojiOf(x)), h('b', { dir: 'auto' }, x.name), h('small', {}, x.qty && showQty(x.qty))))), found.length > 30 && muted('and ' + (found.length - 30) + ' more', 'margin-top:8px')],
     [btn('Cancel', closeSheet), btn('Add them', () => { closeSheet(); feed(found); }, 'btn go')]);
 }
 $('paste').onclick = async () => {
@@ -445,6 +445,6 @@ function previewSheet(raw) {
     toast(add.length ? 'Brought in ' + plural(add.length, 'item') : 'Everything in there is already here');
   };
   sheet('Bring this in?', [muted('It adds what’s missing and never replaces what’s here.'), big(add.length, add.length === 1 ? 'new item' : 'new items', [plural(b.bought.length, 'thing') + ' in the bought history', b.game && 'Level ' + levelOf(b.game.xp) + ', ' + plural(Object.keys(b.game.badges).length, 'badge')]),
-    add.length > 0 && h('div', { style: 'margin-top:12px' }, opts(add.slice(0, 8).map(([, d]) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, GROUPS[groupOf(d)].emoji), h('b', { dir: 'auto' }, d.name))), add.length > 8 && h('div', { class: 'opt' }, 'and ' + (add.length - 8) + ' more')))],
+    add.length > 0 && h('div', { style: 'margin-top:12px' }, opts(add.slice(0, 8).map(([, d]) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, emojiOf(d)), h('b', { dir: 'auto' }, d.name))), add.length > 8 && h('div', { class: 'opt' }, 'and ' + (add.length - 8) + ' more')))],
   [btn('Cancel', closeSheet), btn('Import', take, 'btn go')]);
 }

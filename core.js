@@ -111,6 +111,7 @@ const dayOf = (x) => onWay(x) ? x.due : x.day; // the day it belongs to: an orde
 const listOf = (x) => lists.some((l) => l.id === x.list) ? x.list : 'main'; // an unknown list means the main one
 const listField = (id) => id === 'main' ? undefined : id;
 const listName = () => lists.find((l) => l.id === current).name;
+const emojiOf = (x) => picture(x.name) || (groupOf(x) === 'other' ? '🧺' : GROUPS[groupOf(x)].emoji); // its own, else that of its group, else a basket
 const groupOf = (x) => Object.hasOwn(GROUPS, x.cat || '') ? x.cat : guess(x.name);
 const inCairo = /Cairo/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
 const money = () => store.get('money') ?? (inCairo ? 'EGP' : '');

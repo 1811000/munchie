@@ -10,6 +10,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `parse.js`: turns "eggs x12 tomorrow at 6pm" into an item
 - `monster.js`: Munchie, outfits, levels and badges
 - `core.js`: storage, photos, pop-ups, sounds, finishing an item
+- `pictures.js`: the emoji for each thing, by its English or Arabic name
 - `list.js`: the list, swipes, adding, and the Plan, Wishes and Munchie pages
 - `stores.js`: online stores, and orders on the way
 - `smart.js`: Smart add, which sends a spoken sentence to an AI and shows what it understood
@@ -59,6 +60,7 @@ python tests/test_list.py     # list, adding, editing, swipes
 python tests/test_plan.py     # days, repeats, wishes, trips, levels
 python tests/test_moving.py   # an old saved list, backup, updates
 python tests/test_orders.py   # online stores and orders on the way
+python tests/test_pictures.py # the right emoji, while typing and in the list
 python tests/test_touch.py    # real finger movements: sheets and swipes
 python tests/test_smart.py    # Smart add, with a pretend AI
 ```
