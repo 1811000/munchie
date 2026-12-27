@@ -1,4 +1,4 @@
-// Shopping groups, the words that belong to them, and what Munchie thinks of some foods.
+// Shopping groups, the words that belong to them, and what your animal thinks of some things.
 const GROUPS = {
   food: { name: 'Groceries', emoji: '🥕', color: '#16a34a' },
   care: { name: 'Pharmacy', emoji: '🧴', color: '#0ea5e9' },
@@ -40,12 +40,12 @@ const isDaily = (group, name) => group === 'food' || group === 'care' || (group 
 // Tested against the whole name, first match wins
 const TASTES = [
   [/chocolate|شوكولات/i, ['Chocolate?! I love you.', 'Hide it. I’ll find it.'], 'happy'],
-  [/broccoli|spinach|سبانخ/i, ['Hmm. Something green. Fine.', 'I’ll eat it. I won’t smile.'], 'sad'],
+  [/broccoli|spinach|سبانخ/i, ['Hmm. Something green. Fine.', 'I’ll carry it. I won’t smile.'], 'sad'],
   [/onion|بصل/i, ['I’m not crying. You’re crying.', 'Sniff. Onions.'], 'sad'],
   [/coffee|espresso|قهوة|\bبن\b/i, ['Now I’m awake!', 'Coffee! My eyes are open now.'], 'happy'],
-  [/cake|cookie|ice cream|candy|biscuit|كيك|بسكويت|آيس كريم/i, ['Dessert first. Always.', 'My sweet tooth says thanks.'], 'happy'],
+  [/cake|cookie|ice cream|candy|biscuit|كيك|بسكويت|آيس كريم/i, ['Dessert first. Always.', 'One for you, one for me?'], 'happy'],
   [/chil+i|hot sauce|pepper|شطة|فلفل/i, ['Hot hot hot!', 'Spicy. My ears are steaming.'], 'open'],
-  [/soap|shampoo|detergent|bleach|صابون|شامبو|كلور/i, ['Bubbles! Hic.', 'Tastes clean. Too clean.'], 'sad'],
-  [/sock|shoe|شراب|جزمة/i, ['Chewy. Is this a snack?', 'I hope that one’s clean.'], 'open'],
+  [/soap|shampoo|detergent|bleach|صابون|شامبو|كلور/i, ['Bubbles!', 'My basket smells lovely now.'], 'happy'],
+  [/sock|shoe|شراب|جزمة/i, ['Cozy!', 'Do they come in my size?'], 'open'],
   [/pizza|burger|fries|بيتزا|برجر/i, ['We’re best friends now.', 'Extra cheese, please.'], 'happy']
 ];

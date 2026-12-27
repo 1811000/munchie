@@ -18,7 +18,7 @@ with app() as p:
         g = c.new_page(); g.on('pageerror', lambda e: p.errors.append(str(e)))
         g.goto(p.url + 'cal.html')
         t = now() - DAY
-        data = {'welcome': '5', 'backed': '9999999999999', 'items': [['m1', {'name': 'Milk', 'done': False, 'at': t, 'qty': '2', 'note': 'Full fat'}], ['b1', {'name': 'Bread', 'done': False, 'at': t}], ['l1', {'name': 'Lamp', 'done': False, 'at': t}]], **extra}
+        data = {'welcome': '5', 'met': '1', 'backed': '9999999999999', 'items': [['m1', {'name': 'Milk', 'done': False, 'at': t, 'qty': '2', 'note': 'Full fat'}], ['b1', {'name': 'Bread', 'done': False, 'at': t}], ['l1', {'name': 'Lamp', 'done': False, 'at': t}]], **extra}
         g.evaluate('s => { for (const k in s) localStorage["munchie-" + k] = typeof s[k] === "string" ? s[k] : JSON.stringify(s[k]) }', data)
         g.goto(p.url); g.wait_for_timeout(100)
         return g

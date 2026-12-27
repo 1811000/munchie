@@ -34,7 +34,7 @@ class Phone:
         g = c.new_page()
         g.on('pageerror', lambda e: self.errors.append(str(e)))
         if at: g.clock.install(time=at)
-        saved = {'welcome': '5', 'backed': '9999999999999', **(saved or {})}
+        saved = {'welcome': '5', 'met': '1', 'backed': '9999999999999', **(saved or {})}
         g.goto(self.url + 'cal.html')
         g.evaluate('s => { for (const k in s) if (s[k] !== null) localStorage["munchie-" + k] = typeof s[k] === "string" ? s[k] : JSON.stringify(s[k]) }', saved)
         g.goto(self.url + path, wait_until='domcontentloaded')

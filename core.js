@@ -1,5 +1,5 @@
-// What is saved, Munchie's face and voice, sounds, messages, sheets, levels, and buying something.
-// The files share their names: words.js, parse.js, monster.js, core.js, list.js, sheets.js, start.js load in that order.
+// What is saved, the shopping friend's face, moves and voice, sounds, messages, sheets, levels, and buying something.
+// The files share their names: words.js, parse.js, pal.js, core.js, list.js, sheets.js, start.js load in that order.
 const $ = (id) => document.getElementById(id);
 const store = {
   get(k) { try { return localStorage.getItem('munchie-' + k); } catch { return null; } },
@@ -12,7 +12,7 @@ function h(tag, props, ...kids) {
   for (const [k, v] of Object.entries(props || {})) {
     if (v === undefined || v === null) continue;
     if (k === 'class') e.className = v;
-    else if (k === 'svg') e.innerHTML = v; // only drawings from monster.js and the icons below
+    else if (k === 'svg') e.innerHTML = v; // only drawings from pal.js and the icons below
     else if (k in e) e[k] = v;
     else e.setAttribute(k, v);
   }
@@ -28,7 +28,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const DAY = 864e5;
-const APP = document.title; // the app's name; Munchie is the monster in it
+const APP = document.title; // the app's name
 const ICON = {
   find: '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9.5" cy="9.5" r="6"/><path d="M14 14l5 5"/></svg>',
   mic: '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
@@ -97,7 +97,7 @@ function discard(x) {
   removed = [...removed.filter((r) => r.id !== x.id), { id: x.id, at: Date.now(), item: data(x) }];
   keep.removed();
   toast('Deleted ' + x.name, change([[x.id, null]]));
-  say('Spat it out!');
+  say('Out of the basket!');
 }
 function remember(name, more = {}, times = 0) {
   const old = past.get(keyOf(name));
@@ -133,7 +133,10 @@ const weekendDays = () => [weekendStart(), (weekendStart() + 1) % 7];
 const weekStart = (k) => addDays(k, -((fromKey(k).getDay() + 1) % 7)); // weeks start on Saturday
 const myName = () => store.get('name') || '';
 
-/* ---------- Munchie's face and voice ---------- */
+/* ---------- The shopping friend: its face, moves and voice ---------- */
+const animal = () => Object.hasOwn(ANIMALS, store.get('animal') || '') ? store.get('animal') : '🐰';
+const friendName = () => ANIMALS[animal()].name.toLowerCase();
+const friend = (more) => pal({ kind: animal(), level: levelOf(game.xp), wear: wear(), ...more });
 const wear = () => { const w = WEAR.find((x) => x.id === store.get('wear')); return w && w.level <= levelOf(game.xp) ? w.id : ''; };
 const asleep = () => { const n = new Date().getHours(); return n >= 23 || n < 6; };
 const lonely = () => all.size > 0 && Date.now() - Math.max(...items().map((x) => x.at)) > 4 * DAY;
@@ -141,9 +144,9 @@ let sayTimer, faceTimer;
 function idleLine() {
   const hour = new Date().getHours(), you = myName() ? ', ' + myName() : '';
   if (hour < 5) return 'Still up' + you + '? Zzz.';
-  if (asleep()) return 'Zzz… feed me anyway.';
-  if (lonely()) return 'You forgot me! I’ve had nothing for days.';
-  return (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + you + (here().some((x) => !x.done) ? '! What else?' : '! I’m hungry.');
+  if (asleep()) return 'Zzz… you can still add things.';
+  if (lonely()) return 'I missed you! My basket did too.';
+  return (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + you + (here().some((x) => !x.done) ? '! What else?' : '! What do we need?');
 }
 function rest() { clearTimeout(sayTimer); $('says').textContent = idleLine(); face(); }
 function say(text, mood) {
@@ -156,29 +159,49 @@ function face(mood) {
   clearTimeout(faceTimer);
   $('stage').classList.toggle('sleepy', !mood && asleep());
   $('stage').classList.toggle('sad', mood === 'sad' || (!mood && !asleep() && lonely()));
+  $('stage').classList.toggle('glad', mood === 'happy');
+  if (mood === 'happy') faceTimer = setTimeout(() => $('stage').classList.remove('glad'), 2500);
   if (mood === 'open') { $('stage').classList.add('open'); faceTimer = setTimeout(mouth, 1500); }
 }
 const mouth = () => $('stage').classList.toggle('open', !!$('new').value.trim());
-function hop(times = 1) {
-  if (calm.matches) return;
-  $('pet').firstChild?.animate([{ transform: 'none' }, { transform: 'scale(1.07,.88)' }, { transform: 'scale(.95,1.08) translateY(-8%)' }, { transform: 'scale(1.04,.94)' }, { transform: 'none' }], { duration: 520, iterations: times });
+// One move of the friend in `box`: a do-… class (see styles.css) that is taken off again
+const moves = new WeakMap();
+function act(box, name, ms) {
+  if (calm.matches || !box) return;
+  const was = moves.get(box), stop = () => { box.classList.remove('do-' + name, 'cheery'); moves.delete(box); };
+  if (was) { clearTimeout(was.timer); was.stop(); void box.offsetWidth; }
+  box.classList.add('do-' + name, 'cheery');
+  moves.set(box, { stop, timer: setTimeout(stop, ms) });
 }
-const YUM = ['Yum! What else?', 'Crunchy. I’ll remember that.', 'Mmm, delicious thought.', 'Gulp. Got it!', 'Burp. Pardon me.', 'Tasty! Any more?'];
+const cheer = (box) => act(box, 'cheer', 820), dance = (box) => act(box, 'dance', 2850);
+const seen = (r) => r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+// An emoji flies in an arc from a place on the screen into the basket of the friend in `box`
+function fly(emoji, from, box, wait, landed) {
+  const to = box.querySelector('.p-basket')?.getBoundingClientRect();
+  if (calm.matches || !to || !seen(to) || !seen(from)) { landed(); return; }
+  const f = h('div', { class: 'fly', 'aria-hidden': 'true' }, emoji), x0 = from.left + from.width / 2 - 17, y0 = from.top + from.height / 2 - 17, x1 = to.left + to.width / 2 - 17, y1 = to.top + to.height * .3, top = Math.min(y0, y1) - 80;
+  topmost().append(f);
+  const path = Array.from({ length: 17 }, (_, i) => { const t = i / 16; return { transform: 'translate(' + (x0 + (x1 - x0) * t) + 'px,' + ((1 - t) ** 2 * y0 + 2 * t * (1 - t) * top + t * t * y1) + 'px) rotate(' + t * 400 + 'deg) scale(' + (1 + .5 * Math.sin(t * Math.PI) - .3 * t) + ')' }; });
+  const a = f.animate(path, { duration: 600, delay: wait, easing: 'cubic-bezier(.4,.1,.7,1)', fill: 'backwards' });
+  a.onfinish = a.oncancel = () => { f.remove(); landed(); };
+}
+const GOT = ['In the basket! What else?', 'Got it!', 'Plop! Safe and sound.', 'Ooh, good one.', 'I’ll remember that.', 'Tucked in. Any more?'];
 const CHEERS = ['You got it! High five.', 'One less thing!', 'Boom, bought!', 'Look at you go!', 'Into the bag it goes!'];
-let turn = Math.floor(Math.random() * YUM.length);
-function munch(name, line) {
-  crunch();
-  if (!calm.matches) {
-    $('bite').textContent = name.length > 16 ? name.slice(0, 15) + '…' : name;
-    $('stage').classList.add('open');
-    $('bite').animate([{ transform: 'translateY(90px)', opacity: 1 }, { transform: 'scale(.6)', opacity: 1, offset: .8 }, { transform: 'scale(.1)', opacity: 0 }], { duration: 480, easing: 'ease-in' });
-    setTimeout(() => { mouth(); hop(); }, 430);
-  }
-  const taste = !line && TASTES.find(([re]) => re.test(name));
-  say(line || (taste ? pick(taste[1]) : YUM[turn++ % YUM.length]), taste ? taste[2] : '');
+let turn = Math.floor(Math.random() * GOT.length);
+const inBasket = (id) => [...$('pet').querySelectorAll('.p-thing')].find((t) => petItems[t.dataset.i]?.id === id);
+function toss(list, line) { // what was just added flies into the basket
+  plop();
+  const from = [$('new'), $('new2')].map((f) => f.getBoundingClientRect()).find(seen) || $('new').getBoundingClientRect();
+  list.slice(0, 5).forEach((x, i) => {
+    const show = (on) => { const t = inBasket(x.id); if (t) { t.style.opacity = on ? '' : 0; t.classList.toggle('new', on); } };
+    if (!calm.matches) show(false);
+    fly(emojiOf(x), from, $('stage'), i * 110, () => { mouth(); act($('stage'), 'catch', 620); show(true); });
+  });
+  const taste = !line && TASTES.find(([re]) => re.test(list[0].name));
+  say(line || (taste ? pick(taste[1]) : GOT[turn++ % GOT.length]), taste ? taste[2] : 'happy');
 }
 
-/* ---------- Sound: a chime for reminders, a crunch for food ---------- */
+/* ---------- Sound: a chime for reminders, a plop for the basket ---------- */
 let audio;
 function sound() {
   if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
@@ -196,15 +219,13 @@ function chime() {
     o.start(t); o.stop(t + .75);
   });
 }
-function crunch() {
+function plop() {
   const a = store.get('sound') === 'on' && sound();
   if (!a) return;
-  for (let i = 0; i < 3; i++) {
-    const b = a.createBuffer(1, Math.round(a.sampleRate * .07), a.sampleRate), d = b.getChannelData(0), s = a.createBufferSource(), f = a.createBiquadFilter();
-    for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / d.length) ** 2 * .5;
-    f.type = 'bandpass'; f.frequency.value = 1500 + 500 * i; s.buffer = b;
-    s.connect(f).connect(a.destination); s.start(a.currentTime + .4 + i * .13);
-  }
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + .55; // as it lands
+  o.frequency.setValueAtTime(620, t); o.frequency.exponentialRampToValueAtTime(170, t + .13); o.connect(g).connect(a.destination);
+  g.gain.setValueAtTime(0, a.currentTime); g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
+  o.start(t); o.stop(t + .2);
 }
 // iPhone allows sound only after a touch
 addEventListener('pointerdown', () => { if (audio || store.get('sound') === 'on' || items().some((x) => x.time)) sound(); }, { passive: true });
@@ -350,28 +371,30 @@ else { // credit for what was bought before levels existed, without a fuss
   keep.game();
 }
 const parties = [];
-function earn(xp) { // the totals are already counted; adds the XP and lines up a party for a new level
+function earn(xp, wait = 500) { // the totals are already counted; adds the XP and lines up a party for a new level
   const was = levelOf(game.xp);
   game.xp += xp;
   const paid = Object.keys(game.paid), now = levelOf(game.xp);
   for (const k of paid.slice(0, Math.max(0, paid.length - 1500))) delete game.paid[k];
   if (now > was) {
-    const w = WEAR.find((x) => x.level > was && x.level <= now);
-    parties.push({ wear: w?.id, level: now, text: w ? 'New outfit: ' + w.name.toLowerCase() : 'Munchie grew a little.' });
+    const w = WEAR.find((x) => x.level > was && x.level <= now), grew = stageOf(now) > stageOf(was);
+    parties.push({ wear: w?.id, level: now, text: [grew && ['', 'It hatched! Say hello to your little ' + friendName() + '.', 'Your ' + friendName() + ' is all grown up!', 'Your ' + friendName() + ' is a superhero now!'][stageOf(now)], w && 'New outfit: ' + w.name.toLowerCase() + '.'].filter(Boolean).join(' ') || 'Your ' + friendName() + ' is proud of you.' });
   }
   const badges = newBadges(true).map((b) => '🏅 ' + b.name);
   keep.game();
-  if (parties.length) setTimeout(nextParty, 500);
+  if (parties.length) setTimeout(nextParty, wait);
   return badges; // small news: goes into the message about what was bought
 }
 function nextParty() {
   if (!parties.length || $('party').open) return;
   const p = parties.shift(), done = () => $('party').close();
-  $('party').replaceChildren(h('div', { svg: monster(p.wear || wear()) }),
+  const box = h('div', { svg: friend({ wear: p.wear || wear(), items: petItems.map((x) => x.e) }) });
+  $('party').replaceChildren(box,
     h('p', { class: 'muted' }, 'Level ' + p.level), h('h2', { id: 'party-title' }, titleOf(p.level)), h('p', {}, p.text),
     h('div', { class: 'seg' }, p.wear && btn('Wear it', () => { store.set('wear', p.wear); render(); done(); }, '', { ariaPressed: 'true' }), btn(p.wear ? 'Later' : 'Nice!', done, '')));
   $('party').showModal();
   confetti();
+  p.wear ? act(box, 'wear', 950) : cheer(box);
 }
 $('party').onclose = () => { putBack(); setTimeout(nextParty, 250); };
 
@@ -395,10 +418,12 @@ function setDone(x, done) {
   const fresh = !game.paid[once], sweep = !x.wish && mates.length >= 3 && mates.every((y) => y.done || onWay(y)) && !game.paid[sweepKey];
   const xp = (fresh ? (x.urgent ? 15 : x.low ? 5 : 10) : 0) + (sweep ? 25 : 0);
   if (fresh) { game.paid[once] = 1; game.total++; if (x.urgent) game.urgent++; if (x.wish) game.wishes++; }
-  if (sweep) { game.paid[sweepKey] = 1; game.cleared++; confetti(160); hop(3); }
-  const badges = xp ? earn(xp) : [];
+  if (sweep) { game.paid[sweepKey] = 1; game.cleared++; confetti(160); }
+  const badges = xp ? earn(xp, sweep && !calm.matches ? 2900 : 500) : []; // after the dance
   if (xp) render();
-  say(sweep ? 'All bought! Happy dance!' : x.wish ? 'A wish came true!' : pick(CHEERS));
+  say(sweep ? 'All bought! Happy dance!' : x.wish ? 'A wish came true!' : pick(CHEERS), 'happy');
+  inBasket(x.id)?.classList.add('got');
+  sweep ? dance($('stage')) : cheer($('stage'));
   toast((onWay(x) ? 'It’s here: ' : 'Bought ') + x.name + (xp ? ' · +' + xp + ' XP' : '') + (back ? ' · back ' + dayText(back) : '') + badges.map((b) => ' · ' + b).join(''), () => { bought = bought.filter((b) => b !== line); keep.bought(); unbuy(); });
 }
 function wake() { // things that repeat come back when their day arrives

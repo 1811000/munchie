@@ -21,7 +21,7 @@ with app() as p:
     g.wait_for_selector('#t-name'); assert g.get_by_text('Your list is safe').is_visible()
     g.fill('#t-name', 'Habiba'); g.press('#t-name', 'Enter')
     for _ in range(3): tap(g, 'Next')
-    tap(g, 'Let’s eat!')
+    tap(g, 'Let’s go!')
     assert 'Habiba' in g.inner_text('#says') or 'Zzz' in g.inner_text('#says')
     eq(names(g), ['Charger', 'Bananas', 'Oat milk', 'Shampoo'])
     g.click('#fold'); eq(names(g)[-1], 'Eggs')

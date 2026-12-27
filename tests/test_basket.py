@@ -43,6 +43,6 @@ with app() as p:
     # it asks by itself when the app opens
     waiting[:] = [{'id': 'cccccccc3', 'items': ['jam']}]
     c = p.b.new_context(viewport={'width': 390, 'height': 844}); c.route('**/basket/take', server); c.route('**/fonts.googleapis.com/**', lambda r: r.abort()); g = c.new_page()
-    g.goto(p.url + 'cal.html'); g.evaluate(f"localStorage['munchie-pair'] = '{CODE}'; localStorage['munchie-welcome'] = '5'; localStorage['munchie-backed'] = '9999999999999'"); g.goto(p.url)
+    g.goto(p.url + 'cal.html'); g.evaluate(f"localStorage['munchie-pair'] = '{CODE}'; localStorage['munchie-welcome'] = '5'; localStorage['munchie-met'] = '1'; localStorage['munchie-backed'] = '9999999999999'"); g.goto(p.url)
     g.wait_for_function('localStorage["munchie-items"]?.includes("jam")', timeout=6000); g.wait_for_timeout(400); eq(waiting, [])
 print('basket ok')
