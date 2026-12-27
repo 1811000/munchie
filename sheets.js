@@ -13,7 +13,7 @@ function download(file) {
 /* ---------- Editing ---------- */
 const isFav = (name) => { const p = past.get(keyOf(name)); return !!(p && (p.fav ?? p.n > 1)); };
 function editSheet(x) {
-  const f = { ...x, group: groupOf(x), fav: isFav(x.name), steps: (x.steps || []).map((s) => ({ ...s })) };
+  const f = { ...x, group: groupOf(x), fav: isFav(x.name) };
   let picture = null;
   const err = errLine();
   const field = (id, label, props, tag = 'input') => { const el = h(tag, { id, class: 'field', ...props }); if (tag !== 'select') { el.dir = 'auto'; el.autocomplete = 'off'; } return [el, h('label', { class: 'f', htmlFor: id }, label, el)]; };
@@ -28,27 +28,31 @@ function editSheet(x) {
   list.value = listOf(x);
 
   // When
-  const dayBox = h('div'), dateIn = h('input', { id: 'e-day', type: 'date', class: 'field', 'aria-label': 'Day', onchange: () => { f.day = isDay(dateIn.value) ? dateIn.value : ''; days(); } });
-  const timeIn = h('input', { id: 'e-time', type: 'time', class: 'field', 'aria-label': 'Time', onchange: () => { f.time = isTime(timeIn.value) ? timeIn.value : ''; if (f.time && !f.day) f.day = today(); days(); } });
+  const dateIn = h('input', { id: 'e-day', type: 'date', class: 'over', 'aria-label': 'Day', onchange: () => { f.day = isDay(dateIn.value) ? dateIn.value : ''; days(); } });
+  const timeIn = h('input', { id: 'e-time', type: 'time', class: 'over', 'aria-label': 'Time', onchange: () => { f.time = isTime(timeIn.value) ? timeIn.value : ''; days(); } });
+  const dateWord = h('span'), timeWord = h('span'), datePick = h('label', {}, dateWord, dateIn), timePick = h('label', {}, timeWord, timeIn);
+  const usual = [['', 'Any day'], [today(), 'Today'], [addDays(today(), 1), 'Tomorrow']].map(([v, t]) => [v, btn(t, () => { f.day = v; days(); }, '')]);
   const alertBtn = btn('📅 Add an alert to iPhone Calendar', () => calendar({ ...f, name: tidy(name.value) || x.name }), 'btn solo');
   function days() {
     if (!f.day) f.time = '';
     dateIn.value = f.day || ''; timeIn.value = f.time || '';
-    dayBox.replaceChildren(seg([['', 'Any day'], [today(), 'Today'], [addDays(today(), 1), 'Tomorrow']], f.day || '', (v) => { f.day = v; days(); }));
-    alertBtn.hidden = !f.day;
+    for (const [v, b] of usual) press(b, v === (f.day || ''));
+    const other = !!f.day && !usual.some(([v]) => v === f.day); // these two stay in place, so iPhone's date wheel is never pulled away
+    dateWord.textContent = '📅 ' + (other ? DayText(f.day) : 'Date'); datePick.classList.toggle('on', other);
+    timeWord.textContent = '🕒 ' + (f.time ? clockText(f.time) : 'Time'); timePick.classList.toggle('on', !!f.time);
+    timePick.hidden = !f.day; alertBtn.hidden = !f.time;
   }
   days();
 
-  // More options
-  const stepBox = h('div'), stepIn = h('input', { id: 'e-step', class: 'field', dir: 'auto', maxLength: 300, autocomplete: 'off', placeholder: 'Taco night: beef, salsa…', 'aria-label': 'New checklist line', onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); addStep(); } } });
-  const addStep = () => { for (const t of split(stepIn.value)) if (f.steps.length < 30) f.steps.push({ t: t.slice(0, 80), d: false }); stepIn.value = ''; drawSteps(); };
-  const drawSteps = () => stepBox.replaceChildren(...f.steps.map((s, i) => h('div', { class: 'step' + (s.d ? ' on' : '') },
-    btn(h('i', { 'aria-hidden': 'true' }, '✓'), () => { s.d = !s.d; drawSteps(); }, 'tick', { ariaPressed: String(s.d), 'aria-label': 'Got ' + s.t }), h('span', { dir: 'auto' }, s.t), btn('✕', () => { f.steps.splice(i, 1); drawSteps(); }, 'round', { 'aria-label': 'Remove ' + s.t }))));
-  drawSteps();
-  const [note, noteBox] = field('e-note', 'Note', { value: x.note || '', maxLength: 500, placeholder: 'Size, brand, color…' }, 'textarea');
+  // Note, photo, and what only shows on an item that already uses it
+  const [note, noteBox] = field('e-note', 'Note', { value: x.note || '', maxLength: 3000, rows: 2, placeholder: 'Size, brand, color…' }, 'textarea');
   const [link, linkBox] = field('e-link', 'Link', { value: x.link || '', inputMode: 'url', maxLength: 2000, placeholder: 'Product page', autocapitalize: 'off' });
+  // Saves first, so nothing typed is lost; true when the sheet could be closed
+  const first = async () => { await save(); return !err.textContent && !!get(x.id); };
+  const find = !onWay(x) && !x.done && btn('🔎 Find it online', async () => { if (await first()) findSheet(get(x.id)); }, '');
+  const urgent = !x.wish && btn('🔥 Need it now', () => { f.urgent = !f.urgent; press(urgent, f.urgent); }, '', { ariaPressed: String(!!f.urgent) });
   const photoBox = h('div');
-  const photo = (url) => photoBox.replaceChildren(...real([url && h('img', { class: 'photo', src: url, alt: 'Photo of the item' }), h('div', { class: 'seg' }, btn(url ? 'Change photo' : '📷 Add a photo', () => $('snap').click(), ''), btn('🖼️ Find a photo', () => finder.open(), ''), url && btn('Remove photo', () => { f.photo = picture = null; photo(); }, ''))]));
+  const photo = (url) => photoBox.replaceChildren(...real([url && h('img', { class: 'photo', src: url, alt: 'Photo of the item' }), h('div', { class: 'seg' }, btn(url ? 'Change photo' : '📷 Add a photo', () => $('snap').click(), ''), btn('🖼️ Find a photo', () => finder.open(), ''), url && btn('Remove photo', () => { f.photo = picture = null; photo(); }, '')), h('div', { class: 'seg', style: 'margin-top:6px' }, find, urgent)]));
   const finder = photoFinder(() => name.value, (url) => { f.photo = newId(); picture = url; photo(url); });
   photo();
   if (x.photo) photos.get(x.photo).then((url) => { if (f.photo === x.photo && url) photo(url); }).catch(() => {});
@@ -61,22 +65,21 @@ function editSheet(x) {
   };
   const toggle = (key, text) => btn(text, (e) => { f[key] = !f[key]; press(e.currentTarget, f[key]); }, '', { ariaPressed: String(!!f[key]) });
   const by = monthSelect('e-by', x.by);
-  const extra = h('div', { hidden: !(x.note || x.link || x.photo || x.steps?.length || x.nag) }, h3('Checklist'), stepBox, h('div', { class: 'with' }, stepIn, btn('Add', addStep)), noteBox, linkBox, h3('Photo'), photoBox, finder.box,
-    h3('Extras'), h('div', { class: 'seg' }, toggle('fav', '⭐ Favorite'), !x.wish && toggle('nag', '🔔 Keep reminding')), !x.wish && muted('Keep reminding rings every 5 minutes after the set time, while ' + APP + ' is open.', 'margin-top:8px'),
-    btn('📈 Buying pattern', () => patternSheet(x), 'btn solo'), !x.wish && btn('💫 Move to wishes', () => save({ wish: true, day: '', time: '', rep: '', nag: false, urgent: false, low: false, done: false, back: undefined }), 'btn solo'));
-  const moreBtn = btn('More options', () => { extra.hidden = false; moreBtn.hidden = true; }, 'btn solo', { hidden: !extra.hidden });
+  const [again, againBox] = field('e-rep', 'Buy it again', { onchange: () => { f.rep = again.value; } }, 'select');
+  again.append(...(REPEATS.some(([v]) => v === (x.rep || '')) ? REPEATS : [...REPEATS, [x.rep, repText(x.rep)]]).map(([v, t]) => new Option(t, v)));
+  again.value = x.rep || '';
+  const kept = [past.get(keyOf(x.name))?.fav && toggle('fav', '⭐ Favorite'), x.nag && toggle('nag', '🔔 Keep reminding'), x.low && toggle('low', '🌿 No rush')].filter(Boolean);
 
-  async function save(over = {}) {
+  async function save() {
     const now = get(x.id), n = tidy(name.value), typedLink = link.value.trim(), url = safeLink(typedLink), p = price.value.trim(), q = tidy(qty.value).slice(0, 20);
     const stop = (text, el) => { err.textContent = text; el.focus(); };
     if (!now) { closeSheet(); return; }
     if (!n) return stop('It needs a name.', name);
     if (p && !toPrice(p)) return stop('The price needs to be a number.', price);
-    if (typedLink && !url) { extra.hidden = false; moreBtn.hidden = true; return stop('That link doesn’t look right. Check it or clear it.', link); }
-    if (stepIn.value.trim()) addStep();
+    if (typedLink && !url) return stop('That link doesn’t look right. Check it or clear it.', link);
     if (picture) { try { await photos.put(f.photo, picture); } catch { err.textContent = 'I couldn’t save the photo. There may not be enough space.'; return; } }
-    const y = { ...now, name: n, qty: q === '1' ? '' : q, price: toPrice(p), note: note.value.trim(), link: url, photo: f.photo, urgent: f.urgent, low: f.low, day: f.day, time: f.time, rep: f.rep, nag: f.nag, steps: f.steps,
-      cat: group.value !== f.group ? group.value : now.cat, list: listField(list.value), by: x.wish ? by.value : undefined, ...over };
+    const y = { ...now, name: n, qty: q === '1' ? '' : q, price: toPrice(p), note: note.value.trim(), link: url, photo: f.photo, urgent: f.urgent, low: f.low && !f.urgent, day: f.day, time: f.time, rep: f.rep, nag: f.nag,
+      cat: group.value !== f.group ? group.value : now.cat, list: listField(list.value), by: x.wish ? by.value : undefined };
     if ((y.day || '') !== (now.day || '') || (y.rep || '') !== (now.rep || '')) y.date = undefined;
     if (y.done && y.rep !== now.rep) y.back = y.rep ? nextTime(y.rep, y.day || today()) : undefined;
     remember(n, { cat: y.cat, price: y.price, note: y.note, link: y.link, photo: y.photo, ...(f.fav !== isFav(n) && { fav: f.fav }) });
@@ -84,29 +87,13 @@ function editSheet(x) {
     if (JSON.stringify(data(y)) === JSON.stringify(data(now))) return;
     const undoIt = change([[x.id, data(y)]]);
     show(x.id);
-    if (over.wish) say('I’ll keep dreaming about it.');
-    toast(over.wish ? 'Moved to wishes' : 'Saved ' + n, undoIt);
+    toast('Saved ' + n, undoIt);
   }
-  const needs = [h3('How much you need it'), seg([['low', '🌿 No rush'], ['', '⭐ Normal'], ['now', '🔥 Need it now']], f.urgent ? 'now' : f.low ? 'low' : '', (v) => { f.urgent = v === 'now'; f.low = v === 'low'; }),
-    h3('When'), dayBox, h('div', { class: 'two', style: 'margin-top:8px' }, dateIn, timeIn), alertBtn,
-    h3('Buy it again'), seg(REPEATS.some(([v]) => v === (x.rep || '')) ? REPEATS : [...REPEATS, [x.rep, repText(x.rep)]], x.rep || '', (v) => { f.rep = v; })];
-  // Saves first, so nothing typed is lost; true when the sheet could be closed
-  const first = async () => { await save(); return !err.textContent && !!get(x.id); };
-  const find = !onWay(x) && !x.done && btn('🔎 Find it online', async () => { if (await first()) findSheet(get(x.id)); }, 'btn solo');
-  const findPic = !x.photo && btn('🖼️ Find a photo', () => { extra.hidden = false; moreBtn.hidden = true; finder.open(); }, 'btn solo');
-  sheet(x.wish ? 'Edit wish' : 'Edit item', [onWay(x) && orderCard(x, first), nameBox, h('div', { class: 'two' }, qtyBox, priceBox), find, findPic, x.wish ? h('label', { class: 'f' }, 'When', by) : needs,
-    !x.wish && lists.length > 1 ? h('div', { class: 'two' }, groupBox, listBox) : groupBox, moreBtn, extra, err],
+  const needs = [h3('When'), h('div', { class: 'seg' }, usual.map(([, b]) => b), datePick, timePick), alertBtn];
+  sheet(x.wish ? 'Edit wish' : 'Edit item', [onWay(x) && orderCard(x, first), nameBox, h('div', { class: 'two' }, qtyBox, priceBox), h('div', { style: 'margin-top:14px' }, photoBox), finder.box, x.wish ? h('label', { class: 'f' }, 'When', by) : needs,
+    x.wish ? groupBox : h('div', { class: 'two' }, againBox, groupBox), !x.wish && lists.length > 1 && listBox, noteBox, x.link && linkBox, kept.length > 0 && h('div', { class: 'seg', style: 'margin-top:14px' }, kept), err],
   [btn('🗑️', () => { const now = get(x.id); closeSheet(); if (now) discard(now); }, 'btn bin', { 'aria-label': 'Delete' }), btn('Cancel', closeSheet), btn('Save', () => save(), 'btn go')]);
   leave = () => save(); // nothing typed is lost by tapping outside; Cancel is there to drop it
-}
-function patternSheet(x) {
-  const mine = bought.filter((b) => keyOf(b.name) === keyOf(x.name)), days = [...new Set(mine.map(boughtDay))].sort(), now = today(), from = addDays(weekStart(now), -49);
-  const gap = days.length > 1 ? Math.max(1, Math.round(daysBetween(days[0], days.at(-1)) / (days.length - 1))) : 0, spent = sum(mine, (b) => b.cost), rep = 'd' + gap;
-  const cell = (k) => h('i', { class: (days.includes(k) ? 'on ' : '') + (k === now ? 'now ' : '') + (k > now ? 'off' : ''), title: dateText(k) });
-  sheet('Buying pattern', [muted(x.name + ', the last 8 weeks'),
-    h('div', { class: 'cal' }, Array.from({ length: 7 }, (_, i) => h('span', {}, dateText(addDays(from, i), { weekday: 'narrow' }))), Array.from({ length: 56 }, (_, i) => cell(addDays(from, i)))),
-    big(mine.length, mine.length === 1 ? 'time bought' : 'times bought', [gap && 'About every ' + plural(gap, 'day'), days.length ? 'Last time: ' + dayText(days.at(-1)) : 'Buy it a few times and the pattern shows here', spent && 'Spent: ' + cash(spent)]),
-    isRep(rep) && !x.wish && x.rep !== rep && btn('🔁 Bring it back every ' + plural(gap, 'day'), () => { closeSheet(); patch(get(x.id), { rep }); toast('Comes back every ' + plural(gap, 'day')); }, 'btn solo')]);
 }
 // A web app can't ring while it's closed, but the iPhone's own Calendar can
 function calendar(x) {
@@ -195,7 +182,7 @@ function tripSheet() {
   };
   const tile = (x, i) => h('li', { class: 'tile' + (x.done ? ' got' : '') + (x.urgent ? ' hot' : ''), style: '--c:' + GROUPS[groupOf(x)].color },
     h('button', { type: 'button', class: 'take', 'data-id': x.id, ariaPressed: String(!!x.done), onclick: (e) => tap(x, e) }, photoTile(x, first ? i : -1),
-      h('span', {}, h('span', { class: 'name', dir: 'auto' }, x.name), ' ', x.qty && h('span', { class: 'qty' }, showQty(x.qty))), h('span', { class: 'info', dir: 'auto' }, [x.price && cash(cost(x)), x.note, x.steps?.map((s) => s.t).join(', ')].filter(Boolean).join(' · '))));
+      h('span', {}, h('span', { class: 'name', dir: 'auto' }, x.name), ' ', x.qty && h('span', { class: 'qty' }, showQty(x.qty))), h('span', { class: 'info', dir: 'auto' }, [x.price && cash(cost(x)), x.note].filter(Boolean).join(' · '))));
   const draw = () => {
     clearTimeout(settle);
     if (fresh.size) settle = setTimeout(() => { fresh.clear(); if (box.isConnected) draw(); }, 1500);
@@ -329,7 +316,7 @@ function timeSheet(kind) {
 function searchSheet() {
   const out = h('div'), input = h('input', { id: 'find', class: 'field', type: 'search', dir: 'auto', autocomplete: 'off', placeholder: 'Milk, shoes, a note…', 'aria-label': 'Search', oninput: () => draw() });
   const draw = () => {
-    const q = keyOf(tidy(input.value)), mine = q ? items().filter((x) => keyOf([x.name, x.note, x.qty, ...(x.steps || []).map((s) => s.t)].join(' ')).includes(q)) : [], seen = new Set(mine.map((x) => keyOf(x.name)));
+    const q = keyOf(tidy(input.value)), mine = q ? items().filter((x) => keyOf([x.name, x.note, x.qty].join(' ')).includes(q)) : [], seen = new Set(mine.map((x) => keyOf(x.name)));
     const old = q ? [...bought].reverse().filter((b) => { const k = keyOf(b.name); return k.includes(q) && !seen.has(k) && seen.add(k); }).slice(0, 20) : [], part = (t, l) => l.length > 0 && [h3(t), opts(l)];
     out.replaceChildren(...real([part('On your lists', mine.filter((x) => !x.wish).map((x) => mini(x, x.done ? 'Bought' : onWay(x) ? '📦 On the way' : lists.length > 1 ? lists.find((l) => l.id === listOf(x)).name : x.day && DayText(x.day)))),
       part('Wishes', mine.filter((x) => x.wish).map((x) => mini(x, x.done && 'Granted'))), part('Bought before', old.map((b) => mini(b, 'Add again', () => { closeSheet(); feed([{ name: b.name }]); }))),
@@ -447,9 +434,9 @@ function clean(b) { // nothing in a backup is trusted: every value is checked be
   const ID = /^[a-z0-9]{1,40}$/i, arr = (a) => Array.isArray(a) ? a : [], text = (s, n = 80) => typeof s === 'string' ? s.trim().slice(0, n) : '', one = (v, ok) => typeof v === 'string' && ok(v) ? v : '';
   const time = (n) => Number.isFinite(n) && n > 0 ? Math.min(n, Date.now()) : 0, amount = (n) => Number.isFinite(n) && n > 0 && n < 1e8 ? n : 0, cat = (c) => one(c, (v) => Object.hasOwn(GROUPS, v)), id = (v) => one(v, (s) => ID.test(s));
   const pics = Object.entries(isObj(b.photos) ? b.photos : {}).filter(([k, url]) => id(k) && one(url, (u) => /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(u))), have = new Set(pics.map(([k]) => k));
-  const extra = (x) => ({ cat: cat(x.cat), price: amount(x.price), note: text(x.note, 500), link: safeLink(text(x.link, 2000)), photo: have.has(x.photo) || photoCache.has(x.photo) ? x.photo : '' });
-  const item = (d) => data({ ...extra(d), name: tidy(text(d.name)), done: d.done === true, at: time(d.at) || Date.now(), asked: time(d.asked), qty: text(d.qty, 20), urgent: d.urgent === true, low: d.low === true, nag: d.nag === true, wish: d.wish === true, list: id(d.list), shop: text(d.shop, 40), ordered: one(d.ordered, isDay), due: one(d.due, isDay),
-    day: one(d.day, isDay), time: one(d.time, isTime), rep: one(d.rep, isRep), back: isRep(d.rep) ? one(d.back, isDay) : '', date: isRep(d.rep) && d.date >= 1 && d.date <= 31 ? Math.floor(d.date) : 0, by: one(d.by, (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v)), steps: arr(d.steps).filter((s) => text(s?.t)).slice(0, 30).map((s) => ({ t: text(s.t), d: s.d === true })) });
+  const extra = (x) => ({ cat: cat(x.cat), price: amount(x.price), note: text(x.note, 3000), link: safeLink(text(x.link, 2000)), photo: have.has(x.photo) || photoCache.has(x.photo) ? x.photo : '' });
+  const item = (d) => data({ ...extra(d), note: text(noSteps({ note: text(d.note, 3000), steps: arr(d.steps).filter((s) => text(s?.t)).slice(0, 30).map((s) => ({ t: text(s.t), d: s.d === true })) }).note, 3000), name: tidy(text(d.name)), done: d.done === true, at: time(d.at) || Date.now(), asked: time(d.asked), qty: text(d.qty, 20), urgent: d.urgent === true, low: d.low === true, nag: d.nag === true, wish: d.wish === true, list: id(d.list), shop: text(d.shop, 40), ordered: one(d.ordered, isDay), due: one(d.due, isDay),
+    day: one(d.day, isDay), time: one(d.time, isTime), rep: one(d.rep, isRep), back: isRep(d.rep) ? one(d.back, isDay) : '', date: isRep(d.rep) && d.date >= 1 && d.date <= 31 ? Math.floor(d.date) : 0, by: one(d.by, (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v))  });
   return {
     pics,
     items: arr(b.items).filter((x) => Array.isArray(x) && id(x[0]) && text(x[1]?.name)).map(([k, d]) => [k, item(d)]),

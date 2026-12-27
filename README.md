@@ -27,7 +27,7 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 
 | Key in `localStorage` | Holds |
 |---|---|
-| `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` and `asked` when set. Since version 5 also `low` (no rush), `day`, `time`, `rep` (`d7`, `m1`), `back`, `nag`, `steps`, `wish` and `by` (month to buy a wish). Since version 8 also `shop`, `ordered` and `due` for something ordered online: the store, the day it was ordered and the day it should come |
+| `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` and `asked` when set. Since version 5 also `low` (no rush), `day`, `time`, `rep` (`d7`, `m1`), `back`, `nag`, `wish` and `by` (month to buy a wish). (`steps`, a checklist, was moved into `note` in version 20.) Since version 8 also `shop`, `ordered` and `due` for something ordered online: the store, the day it was ordered and the day it should come |
 | `munchie-pending` | changes not saved yet |
 | `munchie-history` | what has been added before and its details, for quick add |
 | `munchie-bought` | one line for each thing ticked off |

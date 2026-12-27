@@ -19,13 +19,14 @@ with app() as p:
         edit(); x, y = middle(sel); drag(x, y, 4, 160); assert not is_open(), 'pull from ' + sel
     edit(); x, y = middle('#sheet h2'); drag(x, y, 0, 80, 0, steps=3, clock=.02); assert not is_open(), 'flick'
     # a short pull goes back, and does not press what is under the finger
-    edit(); x, y = middle('#sheet .seg button'); before = g.inner_text('#sheet [aria-pressed=true]') if g.locator('#sheet [aria-pressed=true]').count() == 1 else g.locator('#sheet [aria-pressed=true]').all_inner_texts()
+    edit(); x, y = middle('#sheet .seg button'); before = g.locator('#sheet [aria-pressed=true]').all_inner_texts()
     drag(x, y, 0, 40, 40); assert is_open(); eq(g.evaluate('document.getElementById("sheet").style.transform'), ''); eq(g.locator('#sheet [aria-pressed=true]').all_inner_texts(), before)
     # it follows the finger
     drag(x, y, 0, 80, 5, lift=False); assert '80px' in g.evaluate('document.getElementById("sheet").style.transform'); c.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []}); g.wait_for_timeout(250); assert is_open()
     # scrolling up and down inside does not close it
-    drag(200, 650, 0, -300, 8); top = g.evaluate('document.getElementById("sheet").scrollTop'); assert top > 50, top
-    drag(200, 400, 0, 120, 8); assert is_open(); assert g.evaluate('document.getElementById("sheet").scrollTop') < top
+    g.set_viewport_size({'width': 390, 'height': 600}); edit(); drag(200, 450, 0, -300, 8); top = g.evaluate('document.getElementById("sheet").scrollTop'); assert top > 50, top
+    drag(200, 300, 0, 40, 8); assert is_open(); assert g.evaluate('document.getElementById("sheet").scrollTop') < top
+    g.set_viewport_size({'width': 390, 'height': 844})
     # sideways does nothing
     edit(); drag(300, 500, -200, 5, 5); assert is_open()
     # what was typed is kept

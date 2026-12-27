@@ -25,6 +25,7 @@ with app() as p:
     g.click('#toast button'); eq(saved(g)['eggs']['day'], '2026-12-28')
     # calendar file
     row(g, 'eggs').locator('.body').click()
+    g.fill('#e-time', '10:00') # the alert appears once a time is set
     with g.expect_download() as d: g.get_by_text('Add an alert to iPhone Calendar').click()
     ics = Path(d.value.path()).read_bytes().decode(); assert 'DTSTART:20261228T100000\r\n' in ics and 'SUMMARY:🛒 Buy eggs\r\n' in ics and ics.endswith('END:VCALENDAR\r\n'), ics
     tap(g, 'Cancel')

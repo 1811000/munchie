@@ -57,9 +57,18 @@ with app() as p:
     row(g, 'Charger').locator('.body').click()
     g.fill('#e-price', 'abc'); tap(g, 'Save'); assert 'number' in g.inner_text('.err')
     g.fill('#e-price', '1,250.5'); g.fill('#e-link', 'javascript:alert(1)'); tap(g, 'Save'); assert 'link' in g.inner_text('.err')
-    g.fill('#e-link', 'example.com/c2'); g.fill('#e-step', 'cable, plug'); tap(g, 'Save')
-    c = saved(g)['Charger']; eq((c['price'], c['link'], c['photo'], c['urgent'], [s['t'] for s in c['steps']]), (1250.5, 'https://example.com/c2', 'pic1', True, ['cable', 'plug']))
+    g.fill('#e-link', 'example.com/c2'); tap(g, 'Save')
+    c = saved(g)['Charger']; eq((c['price'], c['link'], c['photo'], c['urgent']), (1250.5, 'https://example.com/c2', 'pic1', True))
     row(g, 'Shampoo').locator('.body').click(); tap(g, 'Cancel'); eq(saved(g)['Shampoo'], OLD['items'][1][1])
+    # only what matters is there; what an item already uses stays within reach, and a checklist from before is in the note
+    steps = [{'t': 'cable', 'd': False}, {'t': 'plug', 'd': True}]
+    n = p.open({'items': [['a', {'name': 'Milk', 'done': False, 'at': now()}], ['b', {'name': 'Tent', 'done': False, 'at': now(), 'note': 'Green', 'steps': steps, 'nag': True, 'low': True, 'link': 'https://example.com/'}]], 'history': [['tent', {'name': 'Tent', 'n': 1, 'fav': True}]], 'removed': [{'id': 'r', 'at': now(), 'item': {'name': 'Lamp', 'done': False, 'at': now(), 'steps': steps}}]})
+    row(n, 'Milk').locator('.body').click(); text = n.inner_text('#sheet'); assert not [w for w in ('Checklist', 'Link', 'Favorite', 'Keep reminding', 'pattern', 'wishes', 'No rush', 'More options') if w in text], text
+    eq(n.locator('#sheet [id^=e-]:visible').evaluate_all('l => l.map((e) => e.id)'), ['e-name', 'e-qty', 'e-price', 'e-day', 'e-rep', 'e-group', 'e-note']); assert not n.evaluate('$("sheet").scrollHeight > $("sheet").clientHeight + 1'), 'fits without scrolling'; tap(n, 'Cancel')
+    row(n, 'Tent').locator('.body').click(); eq(n.input_value('#e-note'), 'Green\ncable, plug ✓'); eq(n.input_value('#e-link'), 'https://example.com/'); tap(n, '⭐ Favorite'); tap(n, '🔔 Keep reminding'); tap(n, '🌿 No rush'); tap(n, 'Save')
+    t = saved(n)['Tent']; eq((t['note'], 'steps' in t, 'nag' in t, 'low' in t), ('Green\ncable, plug ✓', False, False, False)); eq(n.evaluate('removed[0].item.note'), 'cable, plug ✓')
+    row(n, 'Milk').locator('.body').click(); n.fill('#e-day', '2030-05-01'); n.fill('#e-time', '18:30'); n.select_option('#e-rep', 'd7'); tap(n, '🔥 Need it now'); tap(n, 'Save'); m = saved(n)['Milk']; eq((m['day'], m['time'], m['rep'], m['urgent']), ('2030-05-01', '18:30', 'd7', True))
+    row(n, 'Milk').locator('.body').click(); assert '6:30' in n.inner_text('#sheet'); tap(n, 'Any day'); tap(n, 'Save'); m = saved(n)['Milk']; assert 'day' not in m and 'time' not in m
     # tapping outside saves, with Undo
     row(g, 'Shampoo').locator('.body').click(); g.fill('#e-qty', '6'); g.mouse.click(200, 15); g.wait_for_timeout(50); eq(saved(g)['Shampoo']['qty'], '6'); g.click('#toast button'); eq(saved(g)['Shampoo'], OLD['items'][1][1])
     # photo
@@ -94,7 +103,7 @@ with app() as p:
     # no room to save: say so
     g.click('[data-v=list]'); g.evaluate('Storage.prototype.setItem = () => { throw 1 }; 0'); feed(g, 'zzz'); assert g.is_visible('#status')
     # an open sheet scrolls up and down only, even when something in it is too wide (as iPhone's date boxes can be)
-    g = p.open({'items': [['m1', {'name': 'Milk', 'done': False, 'at': now()}]]}); g.locator('#list .name').first.click()
+    g = p.open({'items': [['m1', {'name': 'Milk', 'done': False, 'at': now()}]]}, viewport={'width': 390, 'height': 600}); g.locator('#list .name').first.click()
     g.add_style_tag(content='#e-day { min-width: 600px !important }'); g.locator('#sheet h2').hover(); g.mouse.wheel(0, 200); g.wait_for_timeout(150); assert g.evaluate('document.getElementById("sheet").scrollTop') > 0
     g.mouse.wheel(300, 0); g.wait_for_timeout(150); eq(g.evaluate('document.getElementById("sheet").scrollLeft'), 0)
     eq(p.errors, [])
