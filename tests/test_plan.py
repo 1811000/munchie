@@ -5,9 +5,9 @@ with app() as p:
     g = p.open(at=SUN)
     feed(g, 'coffee every week, eggs tomorrow, cake at 2:05 pm'); s = saved(g)
     eq((s['coffee']['rep'], s['eggs']['day'], s['cake']['day'], s['cake']['time']), ('d7', '2026-12-28', '2026-12-27', '14:05'))
-    # a day on the strip shows and plans that day
-    g.locator('[data-day="2026-12-28"]').click(); eq(names(g), ['eggs']); feed(g, 'jam'); eq(saved(g)['jam']['day'], '2026-12-28'); eq(len(names(g)), 2)
-    g.click('#any'); eq(len(names(g)), 4)
+    # the list shows every day, each with its date; there is no calendar above it
+    feed(g, 'jam tomorrow'); eq(saved(g)['jam']['day'], '2026-12-28'); eq(len(names(g)), 4); assert 'Tomorrow' in row(g, 'eggs').inner_text(); eq(g.locator('.hero input, .hero nav').count(), 0)
+    g.click('#bar [data-v=plan]'); assert 'Tomorrow' in g.inner_text('#v-plan h3 >> nth=1'), g.inner_text('#v-plan'); g.click('#bar [data-v=list]')
     # rings when the time comes, once; later moves it
     g.clock.run_for(6 * 60000); g.wait_for_selector('#alarm[open]'); assert 'cake' in g.inner_text('#alarm'); tap(g, 'In 10 minutes', '#alarm')
     t = saved(g)['cake']['time']; assert '14:15' <= t <= '14:17', t
@@ -51,7 +51,7 @@ with app() as p:
     tap(g, 'Close'); assert g.is_visible('#trip-on'); g.reload(); g.clock.run_for(1500); g.click('#trip-on'); assert '1 of 3' in g.inner_text('#sheet')
     tap(g, 'Finish'); t = g.inner_text('#sheet'); assert 'Home we go' in t and 'minute' not in t, t; g.evaluate('parties.length = 0'); tap(g, 'Rest tomorrow'); eq(saved(g)['Bread']['day'], '2026-12-28')
     # a trip with nothing taken leaves nothing behind; one saved by an earlier version, with a timer, still opens
-    g.evaluate('document.querySelector("#party").open && document.querySelector("#party").close()'); g.click('#any') if g.is_visible('#any') else None
+    g.evaluate('document.querySelector("#party").open && document.querySelector("#party").close()')
     g.click('#shop'); tap(g, 'Close'); assert not g.is_visible('#trip-on'); eq(saved(g, 'trip'), None)
     g = p.open({'items': [['m1', {'name': 'Milk', 'done': False, 'at': 1}]], 'trip': {'start': 1798372800000, 'minutes': 15, 'list': 'main', 'ids': ['m1']}}, at=SUN); g.clock.run_for(3000); assert 'Time' not in g.inner_text('#toast'); g.click('#trip-on'); assert g.locator('#sheet .take', has_text='Milk').is_visible()
 
