@@ -93,5 +93,9 @@ with app() as p:
     g.click('[data-v=me]'); g.locator('#v-me button', has_text='Party hat').click(); eq(g.evaluate('localStorage["munchie-wear"]'), 'party')
     # no room to save: say so
     g.click('[data-v=list]'); g.evaluate('Storage.prototype.setItem = () => { throw 1 }; 0'); feed(g, 'zzz'); assert g.is_visible('#status')
+    # an open sheet scrolls up and down only, even when something in it is too wide (as iPhone's date boxes can be)
+    g = p.open({'items': [['m1', {'name': 'Milk', 'done': False, 'at': now()}]]}); g.locator('#list .name').first.click()
+    g.add_style_tag(content='#e-day { min-width: 600px !important }'); g.locator('#sheet h2').hover(); g.mouse.wheel(0, 200); g.wait_for_timeout(150); assert g.evaluate('document.getElementById("sheet").scrollTop') > 0
+    g.mouse.wheel(300, 0); g.wait_for_timeout(150); eq(g.evaluate('document.getElementById("sheet").scrollLeft'), 0)
     eq(p.errors, [])
 print('list ok')
