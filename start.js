@@ -131,9 +131,11 @@ function tick() {
 }
 setInterval(tick, 10000);
 setTimeout(tick, 1500);
+setInterval(takeBasket, 60000);
+setTimeout(takeBasket, 1600);
 setInterval(lookForUpdate, 15 * 60000);
 lookForUpdate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); lookForUpdate(); setTimeout(prompts, 600); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); lookForUpdate(); takeBasket(); setTimeout(prompts, 600); } });
 // The app is open twice (two browser tabs): what the other one saved is read again, so neither writes over it
 addEventListener('storage', (e) => {
   const read = { items: () => all = readItems(), history: () => past = readPast(), bought: () => bought = readBought(), removed: () => removed = readRemoved(), lists: () => lists = readLists(), stores: () => stores = readStores(), game: () => game = cleanGame(store.json('game', isObj, game)) }[e.key?.replace('munchie-', '')];

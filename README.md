@@ -16,6 +16,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `smart.js`: Smart add, which sends a spoken sentence to an AI and shows what it understood
 - `findphoto.js`: Find a photo, which searches the web for a picture of an item
 - `sheets.js`: every pop-up, from editing to backup
+- `basket.js`: things to buy sent over from Daily Joy
 - `start.js`: reminders, daily cards, updates, start-up
 - `cal.html`: hands a reminder to the iPhone calendar
 - `manifest.webmanifest`, the icons and `sw.js`: home screen icon and opening offline
@@ -34,6 +35,7 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 | `munchie-stores` | online stores, `{ name, url, sells }` with `{q}` where the name of the thing goes and `food`, `rest` or nothing (both) for what it sells; the first is the favorite |
 | `munchie-lists` | the separate lists; `main` always exists |
 | `munchie-game`, `munchie-wear` | points and badges, and the outfit |
+| `munchie-pair`, `-taken` | the code that connects Daily Joy, and which deliveries are already here |
 | `munchie-trip` | a shopping trip in progress: `{ start, list, ids }` |
 | `munchie-name`, `-theme`, `-mode`, `-text`, `-sound`, `-money` | settings |
 | `munchie-smart`, `-smartnote`, `-code` | Smart add on or off, its first-use note, and a random code for its daily limit |
@@ -68,6 +70,7 @@ python tests/test_orders.py   # online stores and orders on the way
 python tests/test_pictures.py # the right emoji, while typing and in the list
 python tests/test_touch.py    # real finger movements: sheets and swipes
 python tests/test_findphoto.py # finding a photo, with a pretend search
+python tests/test_basket.py   # things sent over from Daily Joy, with a pretend server
 python tests/test_smart.py    # Smart add, with a pretend AI
 ```
 
