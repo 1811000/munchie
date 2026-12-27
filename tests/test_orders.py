@@ -5,7 +5,7 @@ AT = datetime.datetime(2026, 12, 29, 9, 0)  # a Tuesday
 D = lambda n: (AT + datetime.timedelta(days=n)).strftime('%Y-%m-%d')
 item = lambda i, name, **m: [i, {'name': name, 'done': False, 'at': int(AT.timestamp() * 1000) - 1000, **m}]
 AMAZON, JUMIA, TALABAT = {'name': 'Amazon.eg', 'url': 'https://www.amazon.eg/s?k={q}'}, {'name': 'Jumia', 'url': 'https://www.jumia.com.eg/catalog/?q={q}'}, {'name': 'Talabat', 'url': 'https://www.talabat.com/egypt'}
-STORES = [AMAZON, JUMIA, TALABAT]
+STORES = [AMAZON, JUMIA, {**TALABAT, 'sells': ''}]  # here Talabat sells everything
 with app() as p:
     g = p.open({'items': [item('a', 'Headphones', cat='web', price=900), item('b', 'Milk'), item('c', 'شاي أحمد', cat='web')], 'stores': STORES}, at=AT, permissions=['clipboard-read', 'clipboard-write'])
     g.context.route(lambda u: 'localhost' not in u, lambda r: r.fulfill(body='store', content_type='text/html'))
@@ -63,6 +63,18 @@ with app() as p:
     g = p.open({'items': [item('w', 'Camera', wish=True)], 'stores': '[{"name":"x","url":"javascript:alert(1)"}]'}, at=AT)
     eq(g.evaluate('stores.map((s) => s.name)'), ['Amazon.eg', 'Talabat'])
     g.evaluate('orderSheet(get("w"))'); tap(g, 'Save'); x = saved(g)['Camera']; assert x['ordered'] and not x.get('wish'), x
+    # groceries only show Talabat, the rest only Amazon; a wrong guess is put right with one tap
+    g = p.open({'items': [item('a', 'Rice'), item('b', 'Lamp'), item('c', 'لبن'), item('d', 'Zorp'), item('e', 'Rice cooker')]}, at=AT)
+    shown = lambda i: (g.evaluate('(i) => findSheet(get(i))', i), g.locator('#sheet a.opt b').all_inner_texts())[1]
+    eq([shown(i) for i in 'abcde'], [['Talabat'], ['Amazon.eg'], ['Talabat'], ['Amazon.eg'], ['Amazon.eg']])
+    shown('d'); tap(g, 'Find it on Talabat instead'); eq(g.locator('#sheet a.opt b').all_inner_texts(), ['Talabat']); eq(saved(g)['Zorp']['cat'], 'food')
+    tap(g, 'Find it on Amazon.eg instead'); eq(g.locator('#sheet a.opt b').all_inner_texts(), ['Amazon.eg'])
+    talabat = 'shampoo|toothpaste|diapers|tissues|perfume|detergent|dish soap|toilet paper|paper towels|trash bags|sponge|glass cleaner|Persil|شامبو|مسحوق غسيل|مناديل|كلور|صابون مواعين|لبن'.split('|')
+    amazon = 'lamp|pan|chair|towel|vacuum cleaner|batteries|headphones|phone case|rice cooker|desk|book|لمبة|حلة|سماعات|شاحن'.split('|')
+    where = lambda n: g.evaluate('(n) => storesFor({ name: n }).map((s) => s.name).join()', n)
+    eq([n for n in talabat if where(n) != 'Talabat'], []); eq([n for n in amazon if where(n) != 'Amazon.eg'], [])
+    shown('a'); tap(g, '📦 I ordered it'); eq(g.locator('#sheet [aria-pressed=true]').first.inner_text(), 'Talabat'); tap(g, 'Cancel')
+    g.evaluate('storesSheet(get("a"))'); tap(g, 'Amazon.eg sells 🛍️ Other things, change'); tap(g, 'Done'); eq(g.locator('#sheet a.opt b').all_inner_texts(), ['Amazon.eg', 'Talabat'])
     # Noon came with version 8 and is gone, also where the stores were saved
     g = p.open({'items': [item('a', 'Rice', shop='Noon', ordered=D(0))], 'stores': [{'name': 'Noon', 'url': 'https://www.noon.com/egypt-en/search/?q={q}'}, TALABAT, AMAZON]}, at=AT)
     eq(g.evaluate('stores.map((s) => s.name)'), ['Talabat', 'Amazon.eg']); g.evaluate('storesSheet()'); assert 'Noon' not in g.inner_text('#sheet')
