@@ -10,7 +10,7 @@ const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new 
 const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); };
 const today = () => dayKey(new Date());
 const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 864e5);
-const isDay = (k) => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && dayKey(fromKey(k)) === k;
+const isDay = (k) => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && k < '2200' && dayKey(fromKey(k)) === k;
 const isTime = (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 
 // A repeat is 'd7' (every 7 days) or 'm1' (every month)
@@ -21,20 +21,20 @@ const repText = (r) => {
   if (known) return known[1];
   return r[0] === 'm' ? 'Every ' + n + ' months' : n % 7 ? 'Every ' + n + ' days' : 'Every ' + n / 7 + ' weeks';
 };
-function addMonths(k, n) {
-  const d = fromKey(k), day = d.getDate();
+function addMonths(k, n, day = fromKey(k).getDate()) { // day: the date to aim for, so the 31st stays the 31st after February
+  const d = fromKey(k);
   d.setDate(1); d.setMonth(d.getMonth() + n);
   d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
   return dayKey(d);
 }
 // The next time after today; a planned day keeps its rhythm ("every Friday" stays Friday)
-function nextTime(rep, from) {
+function nextTime(rep, from, date) {
   const n = +rep.slice(1), now = today();
   if (rep[0] === 'd') {
     if (from > now) return addDays(from, n);
     return addDays(from, (Math.floor(daysBetween(from, now) / n) + 1) * n);
   }
-  for (let i = 1; ; i++) { const k = addMonths(from, n * i); if (k > now || i > 1200) return k; }
+  for (let i = 1; ; i++) { const k = addMonths(from, n * i, date); if (k > now || i > 1200) return k; }
 }
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];

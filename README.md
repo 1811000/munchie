@@ -35,6 +35,7 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 | `munchie-name`, `-theme`, `-mode`, `-text`, `-sound`, `-money` | settings |
 | `munchie-voice`, `-tongue` | a fixed voice language, if one was chosen, and the choice from before version 7 |
 | `munchie-smart`, `-smartnote`, `-code` | Smart add on or off, its first-use note, and a random code for its daily limit |
+| `munchie-damaged` | saved items as they were found, when some could not be read |
 | `munchie-fired`, `-backed`, `-weekend` and similar | reminders and cards already shown |
 
 Photos are small JPEGs in IndexedDB (`munchie`, store `photos`). A backup file carries all of this.

@@ -4,6 +4,17 @@ from app import *
 ITEMS = [['a1', {'name': 'Milk', 'done': False, 'at': now(), 'day': '2030-01-02', 'time': '10:00', 'rep': 'd7', 'steps': [{'t': 'x', 'd': True}]}], ['w1', {'name': 'Boat', 'done': False, 'at': now(), 'wish': True, 'by': '2030-06'}], ['g1', {'name': 'Mug', 'done': False, 'at': now(), 'list': 'gifts'}]]
 FULL = {'items': ITEMS, 'lists': [{'id': 'main', 'name': 'My list'}, {'id': 'gifts', 'name': 'Gifts'}], 'bought': [{'id': 'q', 'name': 'Tea', 'at': now() - DAY, 'cost': 5}], 'name': 'Habiba', 'theme': 'ocean', 'game': {'xp': 400, 'total': 30, 'badges': {'first': '2026-01-01'}}}
 with app() as p:
+    # saved data that can't be read never stops the app from opening, and the good part stays
+    good = ['m1', {'name': 'Milk', 'done': False, 'at': 5}]
+    for key, value in {'items': [good, None, 5, ['x'], ['y', None], ['z', {'name': 7}], ['q', {'name': 'Tea', 'done': False, 'at': 'soon', 'day': 'zzz', 'time': '99:99', 'steps': 5, 'price': 'x', 'cat': {}}]], 'history': [1, ['a', None]], 'bought': [None, 1, {}, {'name': 'x', 'at': 'soon'}], 'removed': [None, {'item': {}}], 'lists': [None], 'pending': [None, 1], 'game': 5, 'trip': 7}.items():
+        g = p.open({'items': [good], key: value}); eq(names(g)[-1], 'Milk'); feed(g, 'zebra'); assert 'zebra' in saved(g), key
+        for v in ('plan', 'wish', 'me', 'list'): g.evaluate('v => go(v)', v)
+        g.evaluate('() => { for (const x of items()) editSheet(x); historySheet(); binSheet(); listsSheet(); closeSheet(); }')
+        if key == 'items': eq(len(saved(g, 'damaged')), 7); assert 'Tea' in saved(g)
+    # two windows open at once keep each other's purchases
+    a = p.open({'items': [good, ['t1', {'name': 'Tea', 'done': False, 'at': 4}]]}); b = a.context.new_page(); b.goto(p.url); b.wait_for_timeout(150)
+    for w, n in ((a, 'Milk'), (b, 'Tea')): w.evaluate('n => setDone(items().find((x) => x.name === n), true)', n); w.wait_for_timeout(150)
+    eq([x['name'] for x in saved(a, 'bought')], ['Milk', 'Tea']); eq(saved(a, 'game')['total'], 2)
     g = p.open(FULL, permissions=['clipboard-read', 'clipboard-write'])
     g.evaluate('exportSheet()'); g.wait_for_selector('#x-code:enabled'); g.click('#x-code'); g.wait_for_timeout(100); code = g.evaluate('navigator.clipboard.readText()'); assert code.startswith('MU2.')
     with g.expect_download() as d: g.click('#x-file')

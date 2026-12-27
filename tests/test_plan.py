@@ -52,5 +52,9 @@ with app() as p:
     with g.expect_download() as d: tap(g, 'Share as a picture')
     assert d.value.suggested_filename == 'munchie-2026-12.png'
     g = p.open({'items': [day('Milk'), day('Tea'), day('Jam')], 'backed': None}, at=SUN); g.clock.run_for(1500); assert 'backup' in g.inner_text('#sheet')
+    # a monthly thing of the 31st is back on the 31st after February
+    g = p.open({'items': [['r', {'name': 'Rent', 'done': False, 'at': 1, 'rep': 'm1', 'day': '2027-01-31'}]]}, at='2027-01-31T10:00:00')
+    g.evaluate('() => setDone(get("r"), true)'); eq(saved(g)['Rent']['back'], '2027-02-28')
+    g.evaluate('() => { patch(get("r"), { done: false, back: undefined, day: "2027-02-28" }); }'); g.clock.set_system_time('2027-02-28T10:00:00'); g.evaluate('() => setDone(get("r"), true)'); eq(saved(g)['Rent']['back'], '2027-03-31')
     eq(p.errors, [])
 print('plan ok')
