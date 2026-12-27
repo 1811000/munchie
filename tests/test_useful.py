@@ -16,8 +16,8 @@ with sync_playwright() as p:
     g.evaluate("d => { localStorage.clear(); localStorage.setItem('munchie-items', d) }", json.dumps(OLD))
     load = lambda: (g.reload(wait_until='domcontentloaded'), g.wait_for_timeout(200))
     shot = lambda n: SHOTS and g.screenshot(path=f'{SHOTS}/{n}.png')
-    names = lambda: g.locator('li .tick span').all_inner_texts()
-    lines = lambda: [x.strip() for x in g.locator('li').all_inner_texts()]
+    names = lambda: g.locator('li .name').all_inner_texts()
+    lines = lambda: g.locator('li h3, li .name').all_inner_texts()
     chips = lambda: g.locator('#quick button').all_inner_texts()
     row = lambda n: g.locator('li', has=g.get_by_text(n, exact=True))
     def add(t): g.fill('#new', t); g.press('#new', 'Enter'); g.wait_for_timeout(60)
@@ -36,14 +36,14 @@ with sync_playwright() as p:
     add('shampoo'); assert names().count('shampoo') == 1 and 'Shampoo' not in names()
     row('shampoo').locator('.tick').click(); assert chips() == ['shampoo'], chips()
     g.click('#quick button'); assert chips() == [] and lines()[2:4] == ['Pharmacy', 'shampoo'], lines()
-    row('Oat milk').locator('.pen').click(); g.click('form:not([hidden]) .fav'); g.click('li form:not([hidden]) button:text("Save")')
+    row('Oat milk').locator('.pen').click(); g.click('#e-fav'); g.click('#e-form button:text("Save")')
     row('Oat milk').locator('.tick').click(); assert chips() == ['Oat milk']
     g.fill('#new', 'sham'); assert chips() == []
     g.fill('#new', 'oa'); assert chips() == ['Oat milk']; g.fill('#new', '')
     # moving an item to another group sticks, also when it is fed again
-    row('Tent').locator('.pen').click(); g.select_option('li form:not([hidden]) select', 'web'); shot('edit'); g.click('li form:not([hidden]) button:text("Save")')
+    row('Tent').locator('.pen').click(); g.select_option('#e-group', 'web'); shot('edit'); g.click('#e-form button:text("Save")')
     assert 'Everything else' not in lines()
-    row('Tent').locator('.pen').click(); g.click('li form:not([hidden]) button:text("Delete")'); add('tent'); assert 'Everything else' not in lines()
+    row('Tent').locator('.pen').click(); g.click('#e-del'); add('tent'); assert 'Everything else' not in lines()
     for n, g_ in {'Phone charger': 'Online orders', 'Batteries': 'Home', 'ice cream': 'Groceries', 'face cream': 'Pharmacy', 'لبن': 'Groceries', 'العيش البلدي': 'Groceries', 'شاحن موبايل': 'Online orders', 'Tomatoes': 'Groceries', 'coffee machine': 'Online orders', 'constructor': 'Everything else'}.items():
         add(n); l = lines(); i = l.index(n)
         assert next(x for x in reversed(l[:i]) if x in ('Groceries', 'Pharmacy', 'Home', 'Online orders', 'Everything else')) == g_, (n, l)

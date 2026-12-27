@@ -14,12 +14,12 @@ with sync_playwright() as p:
     c = b.new_context(viewport={'width': 390, 'height': 760}); g = c.new_page(); errs = []
     g.on('pageerror', lambda e: errs.append(str(e)))
     g.goto(f'http://localhost:{srv.server_port}/', wait_until='domcontentloaded'); g.wait_for_timeout(400)
-    names = lambda: g.locator('li .tick span').all_inner_texts()
+    names = lambda: g.locator('li .name').all_inner_texts()
     row = lambda n: g.locator('li', has=g.get_by_text(n, exact=True))
     for t in ['Oat milk', 'Socks', 'Lamp']:
         g.fill('#new', t); g.press('#new', 'Enter'); g.wait_for_timeout(100)
     row('Lamp').locator('.tick').click(); g.wait_for_timeout(100)
-    row('Oat milk').locator('.pen').click(); g.click('li form:not([hidden]) button:text("Delete")'); g.wait_for_timeout(100)
+    row('Oat milk').locator('.pen').click(); g.click('#e-del'); g.wait_for_timeout(100)
     assert not g.is_visible('#status') and g.evaluate("localStorage['munchie-pending']") == '[]'
     g.evaluate('navigator.serviceWorker.ready.then(() => 1)'); g.wait_for_timeout(300)
     g.reload(wait_until='domcontentloaded'); g.wait_for_timeout(300)

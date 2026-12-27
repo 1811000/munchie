@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Munchie shopping list</title>
-<meta name="claude:search" content="A playful shopping list app. Type anything you need to buy and feed it to Munchie, a round red monster who eats it and keeps it on a list. Tick, edit, delete, undo and clear items, re-add favorites with one tap, sort the list into groups, and back it up. Yellow phone-sized screen with a cream list below. Also called a grocery list, shopping tracker or quick capture list.">
+<meta name="claude:search" content="A playful shopping list app. Type anything you need to buy and feed it to Munchie, a round red monster who eats it and keeps it on a list. Tick, edit, delete, undo and clear items, re-add favorites with one tap, sort into groups, keep separate lists, add quantities, prices, notes, links and photos, mark things urgent, and back it all up. Yellow phone-sized screen with a cream list below. Also called a grocery list, shopping tracker or quick capture list.">
 <meta name="apple-mobile-web-app-title" content="Munchie">
 <meta name="theme-color" content="#FFC629">
 <link rel="manifest" href="manifest.webmanifest">
@@ -40,16 +40,22 @@ h2{margin:0;font:400 23px var(--fun)}
 #left{font-weight:800}
 #scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px 90px}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center}
+li{position:relative;overflow:hidden}
+.card{position:relative;display:flex;align-items:center;background:var(--cream);touch-action:pan-y}
+.act{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:800;color:#fff;visibility:hidden}
+.right .act{visibility:visible;background:#A32A1A}.left .act{visibility:visible;background:var(--ink)}
+.right .act :last-child,.left .act :first-child{visibility:hidden}
+.link,.pic{flex:none;width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;color:inherit}
+.pic img{width:40px;height:40px;object-fit:cover;border-radius:10px}
 .tick{flex:1;min-height:52px;display:flex;align-items:center;gap:14px;padding:6px 4px;border:0;background:none;font-size:19px;font-weight:800;text-align:left}
-.tick span{overflow-wrap:anywhere}
+.tick>span{overflow-wrap:anywhere}.tick small{display:block;font-size:15px;font-weight:600}.qty{white-space:nowrap;color:#A32A1A}
 .tick svg{flex:none}.tick circle{fill:#fff}.tick path{stroke:transparent}
-.done span{text-decoration:line-through;text-decoration-thickness:2px}
+.done .name{text-decoration:line-through;text-decoration-thickness:2px}
 .done circle{fill:var(--red)}.done .tick path{stroke:#fff}
 .pen{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
 .head{padding:14px 4px 2px}.head h3{margin:0;font:400 18px var(--fun);color:#A32A1A}
-.new{animation:new 1.4s}@keyframes new{0%,60%{background:#FFDD7A}}
-@media (prefers-reduced-motion:reduce){.new{animation:none}}
+.new .card{animation:new 1.4s}@keyframes new{0%,60%{background:#FFDD7A}}
+@media (prefers-reduced-motion:reduce){.new .card{animation:none}}
 #quick{flex:none;display:flex;gap:8px;overflow-x:auto;padding:4px 20px 16px;margin-top:-6px;scrollbar-width:none}
 #quick::-webkit-scrollbar{display:none}
 #quick button{flex:none;max-width:220px;height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--cream);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -60,14 +66,30 @@ select{flex:1 1 150px;height:46px;padding:0 12px;border:3px solid var(--ink);bor
 .fav{display:flex;align-items:center;gap:8px}.fav svg{fill:none}.fav[aria-pressed=true] svg{fill:var(--sun)}
 #more{width:44px;height:44px;margin:-8px -8px -8px 6px;border:0;background:none;display:grid;place-items:center}
 .end{display:flex;align-items:center}
-dialog{width:100%;max-width:560px;margin:auto auto 0;padding:24px 24px calc(28px + env(safe-area-inset-bottom,0px));border:0;border-radius:30px 30px 0 0;background:var(--cream);color:var(--ink)}
+#tabs{flex:none;display:flex;gap:8px;overflow-x:auto;margin:0 -20px;padding:2px 20px 8px;scrollbar-width:none}
+#tabs button{flex:none;height:44px;padding:0 16px;border:3px solid var(--ink);border-radius:22px;background:none;font-weight:800;white-space:nowrap}
+#tabs [aria-pressed=true]{background:var(--ink);color:#fff}
+#total{margin:0;padding:0 4px 4px;font-weight:800}
+dialog form{display:block}
+dialog label.f{display:block;font-weight:800;margin-bottom:12px}
+.f input,.f textarea,.f select{display:block;width:100%;margin-top:4px;font-weight:600}
+textarea{min-height:76px;padding:10px 16px;border:3px solid var(--ink);border-radius:18px;background:#fff;font:inherit;font-size:18px;color:inherit;resize:vertical}
+.f select{height:56px;border-radius:18px;padding:0 10px;font-size:16px}
+.two:has(#e-list-box[hidden]) [for=e-group]{grid-column:1/-1}
+.foot{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom,0px));margin:0 -24px calc(-28px - env(safe-area-inset-bottom,0px));padding:12px 24px calc(20px + env(safe-area-inset-bottom,0px));background:var(--cream)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#e-pic img{display:block;max-width:100%;max-height:200px;border-radius:18px;margin-bottom:8px}
+.row.gap{margin:4px 0 16px}
+.line{display:flex;align-items:center;gap:8px;margin-bottom:8px}.line input{height:46px}.line>span{flex:1;overflow-wrap:anywhere;font-weight:800}
+.line .small{flex:none}
+#view{background:var(--ink);padding:16px;text-align:center}#view img{max-width:100%;max-height:70vh;border-radius:18px}#view .big{width:100%;margin-top:14px;background:var(--sun);color:var(--ink)}
+dialog h2:focus{outline:none}
+dialog{width:100%;max-height:92%;overflow-y:auto;overscroll-behavior:contain;max-width:560px;margin:auto auto 0;padding:24px 24px calc(28px + env(safe-area-inset-bottom,0px));border:0;border-radius:30px 30px 0 0;background:var(--cream);color:var(--ink)}
 dialog::backdrop{background:rgba(42,18,56,.55)}
 dialog h2{margin-bottom:12px}dialog h3{margin:18px 0 4px;font-size:18px}dialog p{margin:0 0 12px;font-size:16px}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;font-size:18px;font-weight:800}
 .switch input{flex:none;width:28px;height:28px;margin:0;padding:0;accent-color:var(--red)}
-#close{width:100%;margin-top:20px}
-li form{flex:1;flex-wrap:wrap;padding:8px 0}
-li form input{flex:1 1 100%;height:50px}
+.wide{width:100%;margin-top:20px}
 .small{height:46px;padding:0 18px;border:3px solid var(--ink);border-radius:14px;background:none;font-weight:800}
 .small.on{background:var(--ink);color:#fff}
 #clear{margin:12px 0 0 4px}
@@ -93,10 +115,12 @@ li form input{flex:1 1 100%;height:50px}
 </svg></div>
 <div id="bite" aria-hidden="true"></div>
 </div>
-<form id="feed"><input id="new" aria-label="Something to buy" placeholder="Feed me a thought" dir="auto" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="big">Feed</button></form>
+<form id="feed"><input id="new" aria-label="Something to buy" placeholder="Feed me a thought" dir="auto" maxlength="2000" autocomplete="off" enterkeyhint="done"><button class="big">Feed</button></form>
 <div id="quick" role="group" aria-label="Quick add" hidden></div>
 <section>
 <header><h2>In my tummy</h2><div class="end"><span id="left"></span><button id="more" type="button" aria-label="Settings and backup"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.500"/><circle cx="12" cy="12" r="2.500"/><circle cx="19" cy="12" r="2.500"/></svg></button></div></header>
+<div id="tabs" role="group" aria-label="Lists" hidden></div>
+<p id="total" hidden></p>
 <p id="status" role="status" hidden></p>
 <div id="scroll">
 <p id="note">Fetching your list…</p>
@@ -107,8 +131,13 @@ li form input{flex:1 1 100%;height:50px}
 </section>
 </main>
 <dialog id="menu" aria-labelledby="menu-title">
-<h2 id="menu-title">Settings</h2>
+<h2 id="menu-title" tabindex="-1" autofocus>Settings</h2>
+<div class="row"><button type="button" class="small on" id="past-open">Bought history</button></div>
 <label class="switch" for="sort">Sort my list into groups<input id="sort" type="checkbox"></label>
+<h3>Lists</h3>
+<div id="lists"></div>
+<form class="line" id="list-add"><input id="list-new" aria-label="New list name" placeholder="New list, like Gifts" dir="auto" maxlength="30" autocomplete="off"><button class="small on">Add</button></form>
+<label class="f" for="money" style="margin-top:14px">Currency<input id="money" maxlength="8" autocomplete="off" placeholder="EGP"></label>
 <div id="backup">
 <h3>Backup</h3>
 <p id="backed"></p>
@@ -116,8 +145,34 @@ li form input{flex:1 1 100%;height:50px}
 <input id="file" type="file" accept=".json,.txt,application/json,text/plain" aria-label="Backup file" hidden>
 </div>
 <p id="menu-note" role="status" style="margin:12px 0 0"></p>
-<button type="button" class="big" id="close">Done</button>
+<button type="button" class="big wide" id="close">Done</button>
 </dialog>
+<dialog id="edit" aria-labelledby="edit-title">
+<h2 id="edit-title" tabindex="-1" autofocus>Edit item</h2>
+<form id="e-form">
+<label class="f" for="e-name">Item<input id="e-name" dir="auto" maxlength="80" autocomplete="off"></label>
+<div class="row gap"><button type="button" class="small fav" id="e-urgent"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M11.500 1.500L3.500 11.500h5L7.500 18.500l9-10.500h-5.500z"/></svg>Need it now</button><button type="button" class="small fav" id="e-fav"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M10 1.800l2.500 5.300 5.700.7-4.200 4 1.100 5.800L10 14.800l-5.100 2.800L6 11.800l-4.200-4 5.700-.7z"/></svg>Favorite</button></div>
+<div class="two">
+<label class="f" for="e-qty">Quantity<input id="e-qty" dir="auto" maxlength="20" autocomplete="off" placeholder="1"></label>
+<label class="f" for="e-price"><span id="e-price-label">Price</span><input id="e-price" inputmode="decimal" maxlength="12" autocomplete="off"></label>
+<label class="f" for="e-group">Group<select id="e-group"></select></label>
+<label class="f" for="e-list" id="e-list-box">List<select id="e-list"></select></label>
+</div>
+<label class="f" for="e-note">Note<textarea id="e-note" dir="auto" maxlength="500" placeholder="Size, brand, color…"></textarea></label>
+<label class="f" for="e-link">Link<input id="e-link" inputmode="url" autocapitalize="off" maxlength="2000" autocomplete="off" placeholder="Product page"></label>
+<div id="e-pic"><img alt="Photo of the item" hidden><div class="row gap"><button type="button" class="small" id="e-snap">Add a photo</button><button type="button" class="small" id="e-unsnap">Remove photo</button></div><input id="e-file" type="file" accept="image/*" aria-label="Photo" hidden></div>
+<p id="e-say" role="status"></p>
+<div class="row foot"><button class="small on">Save</button><button type="button" class="small" id="e-cancel">Cancel</button><button type="button" class="small" id="e-del">Delete</button></div>
+</form>
+</dialog>
+<dialog id="history" aria-labelledby="history-title">
+<h2 id="history-title" tabindex="-1" autofocus>Bought history</h2>
+<p id="spent"></p>
+<div id="bought"></div>
+<div class="row"><button type="button" class="small" id="forget">Erase history</button></div>
+<button type="button" class="big wide" id="history-close">Done</button>
+</dialog>
+<dialog id="view" aria-label="Photo"><img alt=""><button type="button" class="big">Close</button></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 <script>
 {
@@ -130,7 +185,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // saved: what the database holds. pending: changes not saved yet (null = delete),
 // kept on this device so a thought typed offline or before loading is not lost.
-let saved = new Map(), pending = new Map(), loaded = false, col = null, busy = false, editing = null, retry;
+let saved = new Map(), pending = new Map(), loaded = false, col = null, busy = false, retry;
 try { pending = new Map(JSON.parse(store.get('munchie-pending') || '[]')); } catch {}
 
 const items = () => {
@@ -138,11 +193,15 @@ const items = () => {
   for (const [id, d] of pending) d ? all.set(id, d) : all.delete(id);
   return [...all].map(([id, d]) => ({ id, ...d })).sort((a, b) => !!a.done - !!b.done || b.at - a.at);
 };
-const data = ({ name, done, at, cat, asked }) => ({ name, done: !!done, at, ...(cat && { cat }), ...(asked && { asked }) });
+const data = (x) => {
+  const d = { name: x.name, done: !!x.done, at: x.at };
+  for (const k of ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'list']) if (x[k]) d[k] = x[k];
+  return d;
+};
 const tidy = (s) => s.trim().replace(/\s+/g, ' ');
 const keyOf = (name) => name.toLowerCase();
 
-// What has been fed before, by lower-case name: { name, n: times fed, fav: chosen by hand, cat: group chosen by hand }
+// What has been fed before, by lower-case name: { name, n: times fed, fav: chosen by hand, and cat, price, note, link, photo to bring back next time }
 let past = null;
 try { if (store.get('munchie-history')) past = new Map(JSON.parse(store.get('munchie-history'))); } catch {}
 function remember(name, more = {}, times = 0) {
@@ -243,87 +302,247 @@ function mouth() { $('stage').classList.toggle('open', !!$('new').value.trim());
 $('new').value = store.get('munchie-draft') || '';
 mouth();
 $('new').oninput = () => { store.set('munchie-draft', $('new').value); mouth(); quick(); };
+// Lists: 'main' always exists, and an item without a known list belongs to it
+let lists = [{ id: 'main', name: 'My list' }], current = 'main';
+try { const l = JSON.parse(store.get('munchie-lists')); if (Array.isArray(l) && l.some((x) => x.id === 'main')) lists = l; } catch {}
+const listOf = (x) => lists.some((l) => l.id === x.list) ? x.list : 'main';
+if (lists.some((l) => l.id === store.get('munchie-current'))) current = store.get('munchie-current');
+const here = () => items().filter((x) => listOf(x) === current);
+const listField = (id) => id === 'main' ? undefined : id;
+function keepLists() { store.set('munchie-lists', JSON.stringify(lists)); }
+
+// Money and numbers. Arabic digits are read too.
+const latin = (s) => s.replace(/[\u0660-\u0669]/g, (c) => c.charCodeAt(0) - 0x660).replace(/\u066b/g, '.');
+const money = () => store.get('munchie-money') ?? (/Cairo/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? 'EGP' : '');
+const cash = (n) => (n.toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' ' + money()).trim();
+const toPrice = (s) => {
+  s = latin(s).replace(/[^\d.,]/g, '').replace(/,(?=\d{3}(\D|$))/g, '').replace(',', '.');
+  const n = Math.round(parseFloat(s) * 100) / 100;
+  return n > 0 && n < 1e8 ? n : 0;
+};
+const count = (qty) => /^\d+$/.test(latin(qty || '')) ? +latin(qty) : 1; // "2" multiplies a price, "2 kg" does not
+const cost = (x) => (x.price || 0) * count(x.qty);
+const showQty = (q) => /^\d+$/.test(latin(q)) ? '×' + q : q;
+function safeLink(s) {
+  s = s.trim();
+  if (!s) return '';
+  try {
+    const u = new URL(/^[a-z][a-z\d+.-]*:/i.test(s) && !/^[^/]*\.[^/]*:\d/.test(s) ? s : 'https://' + s);
+    return /^https?:$/.test(u.protocol) && u.hostname.includes('.') && u.href.length <= 2000 ? u.href : '';
+  } catch { return ''; }
+}
+
+// "2 kg rice!, eggs x12, https://shop.example/mug" -> three items
+const split = (s) => (s.match(/(?:https?:\/\/\S*[^\s,،;]|\d,\d|[^,،;\n])+/gi) || []).map(tidy).filter(Boolean);
+const NUM = '(\\d{1,4}(?:[.,]\\d{1,2})?)';
+const UNIT = 'kg|kilos?|g|gm|grams?|l|lit(?:er|re)s?|ml|dozen|packs|boxes|bottles|bags|cans|jars|pieces|pcs|rolls|كيلو|جرام|لتر|علب|علبة|كيس|أكياس|زجاجات|زجاجة|كراتين|كرتونة|قطع';
+const withUnit = new RegExp('^' + NUM + '\\s*(' + UNIT + ')\\s+(?:of\\s+)?(.+)$', 'i');
+const ofUnit = new RegExp('^' + NUM + '\\s*(pack|box|bottle|bag|can|jar|piece|roll)\\s+of\\s+(.+)$', 'i');
+const before = /^([1-9]\d{0,2})(?:\s*[x×]\s*|\s+)(?!(?:in|up|way|ply|pin|inch|pack|piece|mm|cm|m|w|watt|v|volt)\b)(.+)$/i;
+const after = /^(.+?)\s+[x×]\s*([1-9]\d{0,2})$/i;
+function parse(s) {
+  const x = {};
+  const url = s.match(/https?:\/\/\S+/i);
+  if (url) {
+    x.link = safeLink(url[0]);
+    s = tidy(s.replace(url[0], ' ')) || (x.link ? new URL(x.link).hostname.replace(/^www\./, '') : s);
+  }
+  if (/^!|!$/.test(s) && /[^!\s]/.test(s)) { x.urgent = true; s = s.replace(/^[!\s]+|[!\s]+$/g, ''); }
+  const n = latin(s); // same length as s, so the name can be cut from s as it was typed
+  let m;
+  if ((m = n.match(withUnit) || n.match(ofUnit))) { x.qty = m[1] + ' ' + m[2]; s = s.slice(-m[3].length); }
+  else if ((m = n.match(before))) { x.qty = m[1]; s = s.slice(-m[2].length); }
+  else if ((m = n.match(after))) { x.qty = m[2]; s = s.slice(0, m[1].length); }
+  if (x.qty === '1') delete x.qty;
+  x.name = s.slice(0, 80);
+  return x;
+}
+
+$('new').onpaste = (e) => { // a pasted list keeps its lines apart
+  const text = e.clipboardData?.getData('text') || '';
+  if (!/\S[^\S\n]*\n\s*\S/.test(text)) return;
+  e.preventDefault();
+  const f = $('new');
+  f.setRangeText(text.trim().replace(/\s*\n\s*/g, ', '), f.selectionStart, f.selectionEnd, 'end');
+  f.oninput();
+};
 $('feed').onsubmit = (e) => {
   e.preventDefault();
-  const name = tidy($('new').value);
-  if (!name) { say('That was just air. Type something!'); $('new').focus(); return; }
-  feed(name);
+  const list = split($('new').value);
+  if (!list.length) { say('That was just air. Type something!'); $('new').focus(); return; }
+  feed(list.map(parse));
 };
-function feed(name) {
+function feed(list) {
   $('new').value = '';
   store.set('munchie-draft', '');
-  editing = null;
-  const twin = items().find((x) => keyOf(x.name) === keyOf(name));
-  if (twin && !twin.done) { mouth(); render(); show(twin.id); say('Already in my tummy!'); return; }
-  const id = twin ? twin.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const cat = past?.get(keyOf(name))?.cat || twin?.cat;
-  if (past) remember(name, {}, 1);
-  change([[id, data({ name, at: Date.now(), cat })]]);
-  show(id);
-  munch(name);
+  const all = here(), changes = new Map(), added = [], known = [];
+  for (const x of list) {
+    const key = keyOf(x.name), old = past?.get(key) || {};
+    const twin = all.find((y) => keyOf(y.name) === key);
+    if (twin && !twin.done) {
+      known.push(twin);
+      if (x.qty || x.urgent || x.link) { Object.assign(twin, x, { name: twin.name }); changes.set(twin.id, data(twin)); }
+      continue;
+    }
+    const y = {
+      id: twin ? twin.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      name: x.name, at: Date.now() - added.length, qty: x.qty, urgent: x.urgent, list: listField(current)
+    };
+    for (const k of ['cat', 'price', 'note', 'link', 'photo']) y[k] = x[k] || old[k] || twin?.[k];
+    if (past) remember(x.name, {}, 1);
+    if (twin) all.splice(all.indexOf(twin), 1);
+    all.push(y);
+    added.push(y);
+    changes.set(y.id, data(y));
+  }
+  if (changes.size) change([...changes]); else render();
+  mouth();
+  show((added[0] || known[0]).id);
+  if (!added.length) say(known.length > 1 ? 'All of that is already in my tummy!' : changes.size ? 'Already in my tummy. Updated!' : 'Already in my tummy!');
+  else {
+    munch(added.length > 1 ? added.length + ' things' : added[0].name);
+    if (added.length > 1) say('Yum! ' + added.length + ' things at once.' + (known.length ? ' The rest I had.' : ''));
+  }
 }
 function show(id) { // bring a row into view and flash it
   const li = rows.get(id);
-  if (!li) return;
+  if (!li?.isConnected) return;
   const box = $('scroll').getBoundingClientRect(), at = li.getBoundingClientRect();
   if (at.top < box.top || at.bottom > box.bottom - 80) $('scroll').scrollTop += at.top - box.top - 60;
   li.classList.remove('new'); void li.offsetWidth; li.classList.add('new');
 }
 
-// Quick add: things chosen as favorites or fed twice; while typing, anything fed before that matches
+// Quick add: favorites and things fed twice; while typing, anything fed before that matches the last item typed
 function quick() {
-  const typed = keyOf(tidy($('new').value));
-  const here = new Set(items().filter((x) => !x.done).map((x) => keyOf(x.name)));
-  const list = [...(past || [])].filter(([k, h]) => !here.has(k) && (typed ? k.includes(typed) && k !== typed : h.fav ?? h.n > 1))
-    .sort(([, a], [, b]) => !!b.fav - !!a.fav || b.n - a.n).slice(0, 12);
+  const parts = split($('new').value), open = !/[,،;]\s*$/.test($('new').value);
+  const last = open && parts.length ? parse(parts[parts.length - 1]) : null, typed = last ? keyOf(last.name) : '';
+  const have = new Set(here().filter((x) => !x.done).map((x) => keyOf(x.name)));
+  const list = [...(past || [])].filter(([k, h]) => !have.has(k) && (typed ? k.includes(typed) && k !== typed : h.fav ?? h.n > 1))
+    .sort(([a, x], [b, y]) => (typed ? b.startsWith(typed) - a.startsWith(typed) : 0) || !!y.fav - !!x.fav || y.n - x.n).slice(0, 12);
   $('quick').hidden = !list.length;
   $('quick').replaceChildren(...list.map(([, h]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.dir = 'auto'; b.textContent = h.name;
     b.setAttribute('aria-label', 'Add ' + h.name);
-    b.onclick = () => feed(h.name);
+    b.onclick = () => feed([...(last ? parts.slice(0, -1) : parts).map(parse), { ...last, name: h.name }]);
     return b;
   }));
 }
 
+// Bought history: one line for each time something is ticked
+let bought = [];
+try { const l = JSON.parse(store.get('munchie-bought')); if (Array.isArray(l)) bought = l; } catch {}
+function keepBought() { bought = bought.slice(-2000); store.set('munchie-bought', JSON.stringify(bought)); }
+function setDone(x, done) {
+  if (done) bought.push({ id: x.id, name: x.name, at: Date.now(), ...(x.qty && { qty: x.qty }), ...(cost(x) && { cost: cost(x) }) });
+  else { const i = bought.findLastIndex((b) => b.id === x.id); if (i >= 0) bought.splice(i, 1); }
+  keepBought();
+  change([[x.id, data({ ...x, done, urgent: done ? undefined : x.urgent })]]);
+}
+
+// Photos are too big for localStorage, so they sit in IndexedDB as small JPEG data URLs
+const photoCache = new Map();
+const photos = {
+  db: null,
+  run(mode, fn) {
+    this.db ||= new Promise((ok, no) => {
+      const q = indexedDB.open('munchie', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('photos');
+      q.onsuccess = () => ok(q.result);
+      q.onerror = () => no(q.error);
+    });
+    return this.db.then((db) => new Promise((ok, no) => {
+      const tx = db.transaction('photos', mode), q = fn(tx.objectStore('photos'));
+      tx.oncomplete = () => ok(q.result);
+      tx.onerror = tx.onabort = () => no(tx.error);
+    }));
+  },
+  async get(id) {
+    if (!photoCache.has(id)) { const url = await this.run('readonly', (s) => s.get(id)); if (url) photoCache.set(id, url); }
+    return photoCache.get(id);
+  },
+  async put(id, url) { await this.run('readwrite', (s) => s.put(url, id)); photoCache.set(id, url); },
+  async tidy() { // drop photos that nothing uses any more; only at start, so Undo keeps working
+    const used = new Set([...items(), ...(past?.values() || [])].map((x) => x.photo));
+    for (const id of await this.run('readonly', (s) => s.getAllKeys())) if (!used.has(id)) await this.run('readwrite', (s) => s.delete(id));
+  }
+};
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+async function shrink(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  try {
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .75);
+  } finally { URL.revokeObjectURL(url); }
+}
+function view(src, name) { const [img] = $('view').children; img.src = src; img.alt = 'Photo of ' + name; $('view').showModal(); }
+$('view').lastChild.onclick = () => $('view').close();
+
 const rows = new Map();
 function makeRow(id) {
   const li = document.createElement('li');
-  li.innerHTML = '<button type="button" class="tick"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" stroke="#2A1238" stroke-width="3"/><path d="M9 15.5l4.5 4.500L21.500 11" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span dir="auto"></span></button><button type="button" class="pen"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 19l1-5L15 3l4 4L8 18z"/></svg></button><form hidden><input aria-label="Edit item" dir="auto" maxlength="80" autocomplete="off" enterkeyhint="done"><select aria-label="Group">' + Object.entries(GROUPS).map(([g, n]) => '<option value="' + g + '">' + n + '</option>').join('') + '</select><button type="button" class="small fav"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M10 1.800l2.500 5.300 5.700.7-4.200 4 1.100 5.800L10 14.800l-5.100 2.800L6 11.800l-4.200-4 5.700-.7z"/></svg>Favorite</button><button class="small on">Save</button><button type="button" class="small">Delete</button><button type="button" class="small">Cancel</button></form>';
-  const [tick, pen, form] = li.children, [field, group, fav, , del, cancel] = form.children;
-  let wasGroup;
-  const isFav = (name) => { const h = past?.get(keyOf(name)); return !!(h && (h.fav ?? h.n > 1)); };
-  fav.onclick = () => fav.setAttribute('aria-pressed', fav.getAttribute('aria-pressed') !== 'true');
-  const me = () => items().find((x) => x.id === id);
-  tick.onclick = () => {
+  li.innerHTML = '<div class="act" aria-hidden="true"><span></span><span></span></div><div class="card"><button type="button" class="tick"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" stroke="#2A1238" stroke-width="3"/><path d="M9 15.5l4.5 4.500L21.500 11" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="name" dir="auto"></span> <span class="qty"></span><small dir="auto"></small></span></button><a class="link" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3h7v7M19 3l-9 9M16 13v6H3V6h6"/></svg></a><button type="button" class="pic"><img alt=""></button><button type="button" class="pen"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 19l1-5L15 3l4 4L8 18z"/></svg></button></div>';
+  const q = (s) => li.querySelector(s), me = () => items().find((x) => x.id === id);
+  const toggle = () => {
     const x = me(); if (!x) return;
-    change([[id, { ...data(x), done: !x.done }]]);
-    say(x.done ? 'Back in my tummy it goes.' : items().every((i) => i.done) ? 'All bought! I’m empty again.' : 'You got it! High five.');
+    setDone(x, !x.done);
+    say(x.done ? 'Back in my tummy it goes.' : here().every((i) => i.done) ? 'All bought! I’m empty again.' : 'You got it! High five.');
   };
-  pen.onclick = () => { const x = me(); if (!x) return; editing = id; field.value = x.name; group.value = wasGroup = groupOf(x); fav.setAttribute('aria-pressed', isFav(x.name)); render(); field.focus(); };
-  const close = () => { editing = null; render(); pen.focus(); };
-  cancel.onclick = close;
-  field.onkeydown = (e) => { if (e.key === 'Escape') close(); };
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const x = me(), name = tidy(field.value);
-    if (!name) { field.focus(); return; }
-    editing = null;
-    if (x) {
-      const moved = group.value !== wasGroup, on = fav.getAttribute('aria-pressed') === 'true';
-      if (past && (moved || on !== isFav(name))) remember(name, { ...(moved && { cat: group.value }), ...(on !== isFav(name) && { fav: on }) });
-      if (moved || name !== x.name) change([[id, data({ ...x, name, cat: moved ? group.value : x.cat })]]); else render();
-    } else render();
-    pen.focus();
+  q('.tick').onclick = toggle;
+  q('.pen').onclick = () => { const x = me(); if (x) openEdit(x); };
+  q('.pic').onclick = () => { const x = me(); if (x) view(q('.pic img').src, x.name); };
+  // Swipe left: bought. Swipe right: need it now.
+  const card = q('.card');
+  let start = null, dx = 0, swiped = false;
+  const reset = () => { start = null; dx = 0; card.style.transform = ''; li.classList.remove('left', 'right'); };
+  card.onpointerdown = (e) => { swiped = false; if (e.pointerType !== 'mouse' && e.isPrimary) start = [e.clientX, e.clientY]; };
+  card.onpointermove = (e) => {
+    if (!start || !e.isPrimary) return;
+    const d = e.clientX - start[0], x = me();
+    if (!x || (!dx && (Math.abs(d) < 12 || Math.abs(d) < Math.abs(e.clientY - start[1])))) return;
+    if (!swiped) { swiped = true; card.setPointerCapture(e.pointerId); q('.act').firstChild.textContent = x.urgent ? 'Not urgent' : 'Need it now'; q('.act').lastChild.textContent = x.done ? 'Not yet' : 'Bought'; }
+    dx = x.done ? Math.min(0, d) : d;
+    card.style.transform = 'translateX(' + dx + 'px)';
+    li.classList.toggle('right', dx > 0);
+    li.classList.toggle('left', dx < 0);
   };
-  del.onclick = () => {
-    const x = me(); editing = null;
-    if (!x) { render(); return; }
-    change([[id, null]]);
-    say('Spat it out!');
-    toast('Deleted ' + x.name, [[id, data(x)]]);
+  card.onpointerup = () => {
+    const d = dx, x = me();
+    reset();
+    if (!x || Math.abs(d) < 90) return;
+    if (d < 0) toggle();
+    else { change([[id, data({ ...x, urgent: !x.urgent })]]); show(id); say(x.urgent ? 'Okay, no rush.' : 'Need it now? I’m on it!'); }
   };
+  card.onpointercancel = reset;
+  card.addEventListener('click', (e) => { if (swiped) { swiped = false; e.preventDefault(); e.stopPropagation(); } }, true);
   return li;
+}
+function fillRow(li, x) {
+  const q = (s) => li.querySelector(s);
+  li.classList.toggle('done', !!x.done);
+  q('.name').textContent = x.name;
+  q('.qty').textContent = x.qty ? showQty(x.qty) : '';
+  const small = [x.price && cash(cost(x)), x.note].filter(Boolean).join(' · ');
+  q('small').textContent = small;
+  q('small').hidden = !small;
+  q('.tick').setAttribute('aria-pressed', !!x.done);
+  q('.pen').setAttribute('aria-label', 'Edit ' + x.name);
+  const link = safeLink(x.link || '');
+  q('.link').hidden = !link;
+  if (link) { q('.link').href = link; q('.link').setAttribute('aria-label', 'Open the link for ' + x.name); }
+  const pic = q('.pic');
+  pic.setAttribute('aria-label', 'See the photo of ' + x.name);
+  if (pic.dataset.id !== (x.photo || '')) {
+    pic.dataset.id = x.photo || '';
+    pic.hidden = true;
+    if (x.photo) photos.get(x.photo).then((url) => { if (url && pic.dataset.id === x.photo) { pic.firstChild.src = url; pic.hidden = false; } }).catch(() => {});
+  }
 }
 const heads = new Map();
 function heading(g) {
@@ -331,7 +550,7 @@ function heading(g) {
     const li = document.createElement('li');
     li.className = 'head';
     li.append(document.createElement('h3'));
-    li.firstChild.textContent = g === 'done' ? 'Got it' : GROUPS[g];
+    li.firstChild.textContent = g === 'done' ? 'Got it' : g === 'now' ? 'Need now' : g === 'rest' ? 'Can wait' : GROUPS[g];
     heads.set(g, li);
   }
   return heads.get(g);
@@ -339,35 +558,118 @@ function heading(g) {
 const sorting = () => store.get('munchie-sort') !== 'off';
 function render() {
   startPast();
-  const all = items(), ul = $('list'), live = all.filter((x) => !x.done), left = live.length;
+  const all = here(), ul = $('list'), live = all.filter((x) => !x.done), left = live.length;
   const keep = new Set(all.map((x) => x.id));
-  if (editing && !keep.has(editing)) editing = null;
   for (const [id, li] of rows) if (!keep.has(id)) { li.remove(); rows.delete(id); }
   for (const x of all) {
-    let li = rows.get(x.id);
-    if (!li) rows.set(x.id, li = makeRow(x.id));
-    const [tick, pen, form] = li.children, edit = editing === x.id;
-    li.classList.toggle('done', !!x.done);
-    tick.lastChild.textContent = x.name;
-    tick.setAttribute('aria-pressed', !!x.done);
-    pen.setAttribute('aria-label', 'Edit ' + x.name);
-    tick.hidden = pen.hidden = edit;
-    form.hidden = !edit;
+    if (!rows.has(x.id)) rows.set(x.id, makeRow(x.id));
+    fillRow(rows.get(x.id), x);
   }
-  if (!editing) { // moving a row would drop the keyboard while someone types in it
-    const groups = sorting() ? Object.keys(GROUPS).map((g) => [g, live.filter((x) => groupOf(x) === g)]).filter(([, l]) => l.length) : [];
-    const order = groups.length > 1 ? groups.flatMap(([g, l]) => [heading(g), ...l.map((x) => rows.get(x.id))]) : live.map((x) => rows.get(x.id));
-    if (left < all.length) order.push(...(groups.length > 1 ? [heading('done')] : []), ...all.filter((x) => x.done).map((x) => rows.get(x.id)));
-    for (const li of heads.values()) if (!order.includes(li)) li.remove();
-    order.forEach((li, i) => { if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null); });
-  }
+  const now = live.filter((x) => x.urgent), calmer = live.filter((x) => !x.urgent);
+  let groups = sorting() ? Object.keys(GROUPS).map((g) => [g, calmer.filter((x) => groupOf(x) === g)]).filter(([, l]) => l.length) : [];
+  if (groups.length < 2) groups = calmer.length ? [[now.length ? 'rest' : null, calmer]] : [];
+  if (now.length) groups.unshift(['now', now]);
+  const headed = groups.some(([g]) => g);
+  if (left < all.length) groups.push([headed ? 'done' : null, all.filter((x) => x.done)]);
+  const order = groups.flatMap(([g, l]) => [...(g ? [heading(g)] : []), ...l.map((x) => rows.get(x.id))]);
+  for (const li of heads.values()) if (!order.includes(li)) li.remove();
+  order.forEach((li, i) => { if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null); });
+
   $('left').textContent = all.length ? left + ' to get' : '';
+  const priced = live.filter((x) => x.price);
+  $('total').hidden = !priced.length;
+  $('total').textContent = 'About ' + cash(Math.round(priced.reduce((s, x) => s + cost(x), 0))) + (priced.length < left ? ' + ' + (left - priced.length) + ' unpriced' : '');
   $('clear').hidden = left === all.length;
   $('note').hidden = all.length > 0;
-  if (loaded) $('note').textContent = 'Nothing in here yet. Next time something pops into your head, feed it to me.';
+  if (loaded) $('note').textContent = lists.length > 1 ? 'Nothing in this list yet. Feed me something for it.' : 'Nothing in here yet. Next time something pops into your head, feed it to me.';
+  tabs();
   quick();
   ask(live);
 }
+function tabs() {
+  $('tabs').hidden = lists.length < 2;
+  const every = items().filter((x) => !x.done);
+  $('tabs').replaceChildren(...lists.map((l) => {
+    const b = document.createElement('button'), n = every.filter((x) => listOf(x) === l.id).length;
+    b.type = 'button'; b.dir = 'auto';
+    b.textContent = l.name + (n ? ' ' + n : '');
+    b.setAttribute('aria-pressed', l.id === current);
+    b.onclick = () => { current = l.id; store.set('munchie-current', current); render(); $('scroll').scrollTop = 0; $('tabs').children[lists.indexOf(l)]?.focus(); };
+    return b;
+  }));
+}
+
+// Edit sheet
+let ed = null;
+const press = (b, on) => b.setAttribute('aria-pressed', !!on), pressed = (b) => b.getAttribute('aria-pressed') === 'true';
+const isFav = (name) => { const h = past?.get(keyOf(name)); return !!(h && (h.fav ?? h.n > 1)); };
+const options = (el, list, value) => { el.replaceChildren(...list.map(([v, n]) => new Option(n, v))); el.value = value; };
+const priceLabel = () => { $('e-price-label').textContent = count($('e-qty').value.trim()) > 1 ? 'Price each' : 'Price'; };
+function showPhoto(url) {
+  const img = $('e-pic').firstChild;
+  img.hidden = !url;
+  if (url) img.src = url; else img.removeAttribute('src');
+  $('e-unsnap').hidden = !url;
+  $('e-snap').textContent = url ? 'Change photo' : 'Add a photo';
+}
+function openEdit(x) {
+  ed = { id: x.id, group: groupOf(x), photo: x.photo, url: null };
+  $('e-name').value = x.name; $('e-qty').value = x.qty || ''; $('e-price').value = x.price || '';
+  $('e-note').value = x.note || ''; $('e-link').value = x.link || ''; $('e-say').textContent = '';
+  press($('e-urgent'), x.urgent); press($('e-fav'), isFav(x.name));
+  options($('e-group'), Object.entries(GROUPS), ed.group);
+  options($('e-list'), lists.map((l) => [l.id, l.name]), listOf(x));
+  $('e-list-box').hidden = lists.length < 2;
+  $('e-pic').hidden = !!window.claude;
+  priceLabel(); showPhoto('');
+  const mine = ed;
+  if (x.photo) photos.get(x.photo).then((url) => { if (ed === mine && ed.photo === x.photo && url) showPhoto(url); }).catch(() => {});
+  $('edit').showModal(); $('edit').scrollTop = 0;
+}
+$('e-qty').oninput = priceLabel;
+for (const b of [$('e-urgent'), $('e-fav')]) b.onclick = () => press(b, !pressed(b));
+$('e-snap').onclick = () => $('e-file').click();
+$('e-unsnap').onclick = () => { ed.photo = ed.url = null; showPhoto(''); };
+$('e-file').onchange = async () => {
+  const file = $('e-file').files[0], mine = ed;
+  $('e-file').value = '';
+  if (!file) return;
+  $('e-say').textContent = 'Getting the photo ready…';
+  try {
+    const url = await shrink(file);
+    if (ed !== mine) return;
+    ed.photo = newId(); ed.url = url;
+    showPhoto(url);
+    $('e-say').textContent = '';
+  } catch { if (ed === mine) $('e-say').textContent = 'I couldn’t open that photo. Try another one.'; }
+};
+$('e-cancel').onclick = () => $('edit').close();
+$('e-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const x = ed && items().find((y) => y.id === ed.id), name = tidy($('e-name').value), typed = $('e-link').value.trim(), link = safeLink(typed);
+  if (!x) { $('edit').close(); return; }
+  if (!name) { $('e-say').textContent = 'It needs a name.'; $('e-name').focus(); return; }
+  if (typed && !link) { $('e-say').textContent = 'That link doesn’t look right. Check it or clear it.'; $('e-link').focus(); return; }
+  if ($('e-price').value.trim() && !toPrice($('e-price').value)) { $('e-say').textContent = 'The price needs to be a number.'; $('e-price').focus(); return; }
+  if (ed.url) {
+    try { await photos.put(ed.photo, ed.url); ed.url = null; } catch { $('e-say').textContent = 'I couldn’t save the photo. There may not be enough space.'; return; }
+  }
+  const moved = $('e-group').value !== ed.group, fav = pressed($('e-fav')), qty = tidy($('e-qty').value);
+  const y = data({ ...x, name, qty: qty === '1' ? '' : qty, price: toPrice($('e-price').value), note: $('e-note').value.trim(), link, photo: ed.photo, urgent: pressed($('e-urgent')), cat: moved ? $('e-group').value : x.cat, list: listField($('e-list').value) });
+  if (past) remember(name, { cat: y.cat, price: y.price, note: y.note, link: y.link, photo: y.photo, ...(fav !== isFav(name) && { fav }) });
+  $('edit').close();
+  change([[x.id, y]]);
+  show(x.id);
+};
+$('e-del').onclick = () => {
+  const x = ed && items().find((y) => y.id === ed.id);
+  $('edit').close();
+  if (!x) return;
+  change([[x.id, null]]);
+  say('Spat it out!');
+  toast('Deleted ' + x.name, [[x.id, data(x)]]);
+};
+for (const d of document.querySelectorAll('dialog')) d.onclick = (e) => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); };
 
 // Something that has waited three weeks gets one question a day at most
 const DAY = 864e5, WAIT = 21 * DAY;
@@ -390,7 +692,12 @@ function answer(d, line) {
   if (!d) toast('Deleted ' + x.name, [[x.id, data(x)]]);
 }
 $('ask-keep').onclick = () => answer({ asked: Date.now() }, 'Okay, I’ll keep it safe.');
-$('ask-got').onclick = () => answer({ done: true }, 'You got it! High five.');
+$('ask-got').onclick = () => {
+  if (!asking) return;
+  store.set('munchie-asked', new Date().toDateString());
+  setDone(asking, true);
+  say('You got it! High five.');
+};
 $('ask-drop').onclick = () => answer(null, 'Spat it out!');
 
 // Settings and backup
@@ -399,13 +706,85 @@ function backedText() {
   const at = +store.get('munchie-backed');
   $('backed').textContent = 'Your list lives only on this device. ' + (at ? 'Last backup: ' + new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'You haven’t saved a backup yet.');
 }
-$('more').onclick = () => { $('sort').checked = sorting(); $('backup').hidden = !!window.claude; note(''); backedText(); $('menu').showModal(); };
+$('more').onclick = () => { $('sort').checked = sorting(); $('backup').hidden = !!window.claude; $('money').value = money(); note(''); backedText(); drawLists();
+  // Read every photo now: sharing a backup must start right at the tap, without waiting
+  $('save').disabled = true;
+  Promise.allSettled([...items(), ...(past?.values() || [])].filter((x) => x.photo).map((x) => photos.get(x.photo))).then(() => $('save').disabled = false);
+  $('menu').showModal(); $('menu').scrollTop = 0; };
 $('close').onclick = () => $('menu').close();
-$('menu').onclick = (e) => { if (e.target === $('menu') && e.clientY < $('menu').getBoundingClientRect().top) $('menu').close(); };
+$('money').oninput = () => { store.set('munchie-money', tidy($('money').value)); render(); };
+function drawLists() {
+  $('lists').replaceChildren(...lists.map((l) => {
+    const line = document.createElement('div'), f = document.createElement('input');
+    line.className = 'line';
+    f.value = l.name; f.maxLength = 30; f.dir = 'auto'; f.setAttribute('aria-label', 'Name of the list ' + l.name);
+    f.onchange = () => { l.name = tidy(f.value) || l.name; f.value = l.name; keepLists(); render(); };
+    line.append(f);
+    if (l.id !== 'main') {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'small'; b.textContent = 'Delete'; b.setAttribute('aria-label', 'Delete the list ' + l.name);
+      b.onclick = () => {
+        const moved = items().filter((x) => listOf(x) === l.id);
+        lists = lists.filter((x) => x !== l);
+        if (current === l.id) { current = 'main'; store.set('munchie-current', current); }
+        keepLists();
+        if (moved.length) change(moved.map((x) => [x.id, data({ ...x, list: '' })])); else render();
+        drawLists();
+        note(moved.length ? 'Deleted. Its items moved to ' + lists.find((x) => x.id === 'main').name + '.' : 'List deleted.');
+      };
+      line.append(b);
+    }
+    return line;
+  }));
+}
+$('list-add').onsubmit = (e) => {
+  e.preventDefault();
+  const name = tidy($('list-new').value);
+  if (!name) return;
+  if (lists.some((l) => keyOf(l.name) === keyOf(name))) { note('You already have a list called ' + name + '.'); return; }
+  const l = { id: newId(), name };
+  lists.push(l);
+  current = l.id;
+  store.set('munchie-current', current);
+  keepLists();
+  $('list-new').value = '';
+  drawLists(); render();
+  note('Added ' + name + '. New items go there until you switch lists.');
+};
+
+$('past-open').onclick = () => { $('menu').close(); drawBought(); $('history').showModal(); $('history').scrollTop = 0; };
+$('history-close').onclick = () => $('history').close();
+function drawBought() {
+  const now = new Date(), month = bought.filter((b) => { const d = new Date(b.at); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+  const sum = month.reduce((s, b) => s + (b.cost || 0), 0);
+  $('spent').textContent = bought.length ? 'This month: ' + month.length + (month.length === 1 ? ' thing' : ' things') + (sum ? ', about ' + cash(Math.round(sum)) : '') + '.' : 'Tick something off and it shows up here.';
+  $('forget').hidden = !bought.length;
+  $('forget').textContent = 'Erase history';
+  let day = '';
+  $('bought').replaceChildren(...bought.slice(-300).reverse().flatMap((b) => {
+    const line = document.createElement('div'), name = document.createElement('span'), again = document.createElement('button'), out = [line];
+    const d = new Date(b.at).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+    line.className = 'line';
+    name.dir = 'auto';
+    name.textContent = b.name + (b.qty ? ' ' + showQty(b.qty) : '') + (b.cost ? ' · ' + cash(b.cost) : '');
+    again.type = 'button'; again.className = 'small'; again.textContent = 'Add again'; again.setAttribute('aria-label', 'Add ' + b.name + ' again');
+    again.onclick = () => { feed([{ name: b.name, qty: b.qty }]); again.textContent = 'Added'; again.disabled = true; };
+    line.append(name, again);
+    if (d !== day) { const h = document.createElement('h3'); h.textContent = day = d; out.unshift(h); }
+    return out;
+  }));
+}
+$('forget').onclick = () => {
+  if ($('forget').textContent === 'Erase history') { $('forget').textContent = 'Tap again to erase it all'; return; }
+  bought = []; keepBought(); drawBought();
+};
+
 $('sort').onchange = () => { store.set('munchie-sort', $('sort').checked ? 'on' : 'off'); render(); };
 $('save').onclick = async () => {
   const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-  const text = JSON.stringify({ app: 'munchie', v: 1, items: items().map((x) => [x.id, data(x)]), history: [...(past || [])] }, null, 1);
+  const pics = {};
+  for (const x of [...items(), ...(past?.values() || [])]) if (x.photo && !pics[x.photo]) { const url = photoCache.get(x.photo); if (url) pics[x.photo] = url; }
+  const text = JSON.stringify({ app: 'munchie', v: 2, items: items().map((x) => [x.id, data(x)]), history: [...(past || [])], lists, bought, money: money(), photos: pics });
   const file = new File([text], 'munchie-backup-' + day + '.json', { type: 'application/json' });
   try {
     if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
@@ -424,30 +803,46 @@ $('file').onchange = async () => {
   const file = $('file').files[0];
   $('file').value = '';
   if (!file) return;
-  let list, history;
+  let list, history, log, more;
   try {
-    if (file.size > 5e6) throw 0;
+    if (file.size > 1e8) throw 0;
     const b = JSON.parse(await file.text());
     if (b.app !== 'munchie' || !Array.isArray(b.items)) throw 0;
-    const text = (s) => typeof s === 'string' ? tidy(s).slice(0, 80) : '';
+    const ID = /^[a-z0-9]{1,40}$/i, arr = (a) => Array.isArray(a) ? a : [];
+    const text = (s, n = 80) => typeof s === 'string' ? s.trim().slice(0, n) : '';
     const time = (n) => Number.isFinite(n) && n > 0 ? Math.min(n, Date.now()) : 0;
-    list = b.items.filter((x) => Array.isArray(x) && /^[a-z0-9]{1,40}$/i.test(x[0]) && text(x[1]?.name))
-      .map(([id, d]) => [id, data({ name: text(d.name), done: d.done === true, at: time(d.at) || Date.now(), cat: Object.hasOwn(GROUPS, d.cat) && d.cat, asked: time(d.asked) })]);
-    history = (Array.isArray(b.history) ? b.history : []).filter((x) => Array.isArray(x) && text(x[1]?.name))
-      .map(([, h]) => ({ name: text(h.name), n: Math.max(0, Math.floor(+h.n) || 0), ...(typeof h.fav === 'boolean' && { fav: h.fav }), ...(Object.hasOwn(GROUPS, h.cat) && { cat: h.cat }) }));
+    const pics = Object.entries(b.photos || {}).filter(([id, url]) => ID.test(id) && typeof url === 'string' && /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(url));
+    const picIds = new Set(pics.map(([id]) => id));
+    const extra = (x) => ({ cat: Object.hasOwn(GROUPS, x.cat) ? x.cat : '', price: Number.isFinite(x.price) && x.price > 0 && x.price < 1e8 ? x.price : 0, note: text(x.note, 500), link: safeLink(text(x.link, 2000)), photo: picIds.has(x.photo) ? x.photo : '' });
+    list = arr(b.items).filter((x) => Array.isArray(x) && ID.test(x[0]) && text(x[1]?.name))
+      .map(([id, d]) => [id, data({ ...extra(d), name: tidy(text(d.name)), done: d.done === true, at: time(d.at) || Date.now(), asked: time(d.asked), qty: text(d.qty, 20), urgent: d.urgent === true, list: ID.test(d.list) ? d.list : '' })]);
+    history = arr(b.history).filter((x) => Array.isArray(x) && text(x[1]?.name))
+      .map(([, h]) => ({ ...Object.fromEntries(Object.entries(extra(h)).filter(([, v]) => v)), name: tidy(text(h.name)), n: Math.max(0, Math.floor(+h.n) || 0), ...(typeof h.fav === 'boolean' && { fav: h.fav }) }));
+    log = arr(b.bought).filter((x) => text(x?.name) && time(x.at)).map((x) => ({ id: ID.test(x.id) ? x.id : '', name: tidy(text(x.name)), at: time(x.at), ...(text(x.qty, 20) && { qty: text(x.qty, 20) }), ...(Number.isFinite(x.cost) && x.cost > 0 && { cost: x.cost }) }));
+    more = arr(b.lists).filter((l) => ID.test(l?.id) && tidy(text(l.name, 30))).map((l) => ({ id: l.id, name: tidy(text(l.name, 30)) }));
+    for (const [id, url] of pics) await photos.put(id, url).catch(() => {});
+    if (store.get('munchie-money') === null && text(b.money, 8)) store.set('munchie-money', text(b.money, 8));
   } catch { note('That isn’t a Munchie backup. Nothing changed.'); return; }
   // Adds what is missing and never replaces what is here
-  const ids = new Set(items().map((x) => x.id)), names = new Set(items().map((x) => keyOf(x.name)));
-  const add = list.filter(([id, d]) => !ids.has(id) && !names.has(keyOf(d.name)) && names.add(keyOf(d.name)) && ids.add(id));
+  for (const l of more) if (!lists.some((x) => x.id === l.id)) lists.push(l);
+  keepLists();
+  const seen = new Set(bought.map((x) => x.at + x.name));
+  bought = [...bought, ...log.filter((x) => !seen.has(x.at + x.name))].sort((a, b) => a.at - b.at);
+  keepBought();
+  const same = (d) => listOf(d) + ' ' + keyOf(d.name);
+  const ids = new Set(items().map((x) => x.id)), names = new Set(items().map(same));
+  const add = list.filter(([id, d]) => !ids.has(id) && !names.has(same(d)) && names.add(same(d)) && ids.add(id));
   if (past) {
     for (const h of history) { const old = past.get(keyOf(h.name)); past.set(keyOf(h.name), { ...h, ...old, n: Math.max(h.n, old?.n || 0) }); }
     keepPast();
   }
   if (add.length) change(add); else render();
+  drawLists();
+  $('money').value = money();
   note(add.length ? 'Brought back ' + add.length + (add.length === 1 ? ' item.' : ' items.') : 'Everything in that backup is already here.');
 };
 $('clear').onclick = () => {
-  const done = items().filter((x) => x.done);
+  const done = here().filter((x) => x.done);
   change(done.map((x) => [x.id, null]));
   say('Burp! All cleared.');
   toast('Cleared ' + done.length + (done.length === 1 ? ' item' : ' items'), done.map((x) => [x.id, data(x)]));
@@ -470,6 +865,7 @@ function onDevice() {
   render();
   flush();
   addEventListener('storage', (e) => { if (e.key === key) { saved = read(); render(); } });
+  photos.tidy().catch(() => {});
   navigator.storage?.persist?.().catch(() => {});
   if (location.protocol === 'https:' || location.hostname === 'localhost') navigator.serviceWorker?.register('sw.js').catch(() => {});
 }

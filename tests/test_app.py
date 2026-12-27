@@ -14,7 +14,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.environ.get('CHROME') or None); c=b.new_context(viewport={'width':390,'height':760},has_touch=True); c.add_init_script(FAKE)
     g=c.new_page(); errs=[]; g.on('pageerror',lambda e:errs.append(str(e)))
     g.goto('file://'+PAGE+'',wait_until='domcontentloaded'); g.wait_for_timeout(300)
-    names=lambda:g.locator('li .tick span').all_inner_texts()
+    names=lambda:g.locator('li .name').all_inner_texts()
     assert 'Nothing in here' in g.inner_text('#note'); pass
     row=lambda n:g.locator('li',has=g.get_by_text(n,exact=True))
     def add(t): g.fill('#new',t); g.press('#new','Enter'); g.wait_for_timeout(120)
@@ -22,9 +22,9 @@ with sync_playwright() as p:
     assert len(names())==4 and any(n.startswith('<b>x') for n in names()),names()
     add('socks'); assert len(names())==4 and 'Already' in g.inner_text('#says')
     row('Socks').locator('.tick').click(); g.wait_for_timeout(120); assert names()[-1]=='Socks'
-    row('Birthday candles').locator('.pen').click(); g.fill('li form:not([hidden]) input','Party candles'); pass; g.press('li form:not([hidden]) input','Enter'); g.wait_for_timeout(120); assert 'Party candles' in names() and 'Birthday candles' not in names()
+    row('Birthday candles').locator('.pen').click(); g.fill('#e-name','Party candles'); pass; g.press('#e-name','Enter'); g.wait_for_timeout(120); assert 'Party candles' in names() and 'Birthday candles' not in names()
     g.reload(wait_until='domcontentloaded'); g.wait_for_timeout(300); assert len(names())==4; print(names())
-    row('Oat milk').locator('.pen').click(); g.click('li form:not([hidden]) button:text("Delete")'); g.wait_for_timeout(120); assert len(names())==3
+    row('Oat milk').locator('.pen').click(); g.click('#e-del'); g.wait_for_timeout(120); assert len(names())==3
     g.click('#toast button'); g.wait_for_timeout(120); assert len(names())==4
     g.click('#clear'); g.wait_for_timeout(120); assert len(names())==3
     g.evaluate('window.__fail=true'); add('Lamp'); assert g.is_visible('#status'); pass
