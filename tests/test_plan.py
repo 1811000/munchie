@@ -37,12 +37,22 @@ with app() as p:
 
     # a shopping trip
     g = p.open({'items': [['m1', {'name': 'Milk', 'done': False, 'at': 1, 'price': 30, 'low': True}], ['b1', {'name': 'Bread', 'done': False, 'at': 2, 'low': True}]]}, at=SUN)
-    g.click('#shop'); tap(g, '15 min'); tap(g, 'Let’s go!'); g.locator('#sheet .big-row', has_text='Milk').click(); assert '1 of 2' in g.inner_text('#sheet') and '30 EGP' in g.inner_text('#sheet')
-    g.locator('#sheet #toast button').click(); assert '0 of 2' in g.inner_text('#sheet'); g.locator('#sheet .big-row', has_text='Milk').click()
-    g.clock.run_for(5 * 60000); assert '9:5' in g.inner_text('.clock') or '10:0' in g.inner_text('.clock'), g.inner_text('.clock')
+    take = lambda n: g.locator('#sheet .take', has_text=n)
+    g.click('#shop'); take('Milk').click(); t = g.inner_text('#sheet'); assert '1 of 2' in t and '30 EGP' in t and 'timer' not in t.lower() and ':' not in t, t
+    # what was just taken stays in its place for a moment, then goes to the basket; from there it can be put back
+    assert take('Milk').is_visible(); g.clock.run_for(1600); eq(take('Milk').count(), 0); tap(g, 'Put back Milk'); assert '0 of 2' in g.inner_text('#sheet'); assert take('Milk').is_visible()
+    take('Milk').click(); g.locator('#sheet #toast button').click(); assert '0 of 2' in g.inner_text('#sheet'); assert not saved(g)['Milk']['done']
+    take('Milk').click(); g.clock.run_for(3000)
     g.evaluate('document.querySelector("#party").open && document.querySelector("#party").close(); parties.length = 0')
-    g.reload(); g.clock.run_for(1500); g.click('#trip-on'); assert '1 of 2' in g.inner_text('#sheet')
-    tap(g, 'Finish'); assert '5 minutes' in g.inner_text('#sheet'), g.inner_text('#sheet'); g.evaluate('parties.length = 0'); tap(g, 'Rest tomorrow'); eq(saved(g)['Bread']['day'], '2026-12-28')
+    # something remembered on the way joins the trip
+    g.get_by_label('Add something to this trip').fill('jam x2'); g.keyboard.press('Enter'); assert take('jam').is_visible() and '1 of 3' in g.inner_text('#sheet'); eq(saved(g)['jam']['qty'], '2')
+    # closing keeps the trip once something is taken
+    tap(g, 'Close'); assert g.is_visible('#trip-on'); g.reload(); g.clock.run_for(1500); g.click('#trip-on'); assert '1 of 3' in g.inner_text('#sheet')
+    tap(g, 'Finish'); t = g.inner_text('#sheet'); assert 'Home we go' in t and 'minute' not in t, t; g.evaluate('parties.length = 0'); tap(g, 'Rest tomorrow'); eq(saved(g)['Bread']['day'], '2026-12-28')
+    # a trip with nothing taken leaves nothing behind; one saved by an earlier version, with a timer, still opens
+    g.evaluate('document.querySelector("#party").open && document.querySelector("#party").close()'); g.click('#any') if g.is_visible('#any') else None
+    g.click('#shop'); tap(g, 'Close'); assert not g.is_visible('#trip-on'); eq(saved(g, 'trip'), None)
+    g = p.open({'items': [['m1', {'name': 'Milk', 'done': False, 'at': 1}]], 'trip': {'start': 1798372800000, 'minutes': 15, 'list': 'main', 'ids': ['m1']}}, at=SUN); g.clock.run_for(3000); assert 'Time' not in g.inner_text('#toast'); g.click('#trip-on'); assert g.locator('#sheet .take', has_text='Milk').is_visible()
 
     # cards: morning briefing once a day, last month's recap, Sunday backup
     day = lambda name, **k: [name[:2] + '1', {'name': name, 'done': False, 'at': 1, 'low': True, **k}]

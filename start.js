@@ -57,7 +57,7 @@ function wrapCard(live) {
 const TOUR = [
   ['Feed me a thought', 'Type it the way you’d say it: “eggs x12 tomorrow”, “coffee every 2 weeks”, “mug 150 EGP”.', 'open'],
   ['Swipe or tap', 'Swipe left when you’ve bought it, right when you need it now. Tap its name to change it.', ''],
-  ['Off to the store', 'Tap Shop for a big, simple list you can tick while you walk. Things for one day live in Wishes.', ''],
+  ['Off to the store', 'Tap Shop and everything pops up as a big picture. Tap one when it’s in your basket. Things for one day live in Wishes.', ''],
   ['Watch me grow', 'Everything you buy earns XP. Level up and I get new outfits.', '']
 ];
 function tour(step) {
@@ -127,8 +127,6 @@ function tick() {
     if (!wake()) render();
     rest();
   }
-  const t = tripNow();
-  if (t?.minutes && !t.rang && Date.now() > t.start + t.minutes * 6e4) { store.set('trip', JSON.stringify({ ...t, rang: true })); chime(); toast('Time’s up! Grab the last things.'); }
   checkAlarms();
 }
 setInterval(tick, 10000);

@@ -3,7 +3,7 @@ const muted = (text, style = 'margin-bottom:10px') => h('p', { class: 'muted', s
 const h3 = (text) => h('h3', {}, text);
 const errLine = (text = '') => h('p', { class: 'err', role: 'status' }, text);
 const backDone = () => [btn('Back', menuSheet), btn('Done', closeSheet, 'btn go')];
-const photoSheet = (x, src) => sheet(x.name, h('img', { class: 'photo', style: 'max-height:65dvh', alt: 'Photo of ' + x.name, src }));
+const photoSheet = (x, src, acts) => sheet(x.name, h('img', { class: 'photo', style: 'max-height:65dvh', alt: 'Photo of ' + x.name, src }), acts);
 function download(file) {
   const a = h('a', { href: URL.createObjectURL(file), download: file.name });
   a.click();
@@ -146,48 +146,65 @@ function wishSheet(x) {
 
 /* ---------- Shopping trip ---------- */
 const tripNow = () => store.json('trip', (t) => isObj(t) && t.start > 0 && Array.isArray(t.ids), null);
-let tripTimer, wakeLock;
+let settle, wakeLock;
 $('shop').onclick = $('trip-on').onclick = () => tripNow() ? tripSheet() : tripStart();
 function tripStart() {
-  const live = here().filter((x) => !x.done && !onWay(x)), total = sum(live, cost);
-  let minutes = 0;
+  const live = here().filter((x) => !x.done && !onWay(x));
   if (!live.length) { sheet('Going shopping?', muted('There’s nothing to get here yet. Feed me something first.'), btn('Okay', closeSheet, 'btn go')); return; }
-  sheet('Going shopping?', [muted((day ? DayText(day) + ', ' : '') + listName() + ': ' + live.length + ' to get' + (total ? ', about ' + cash(total) : '') + '. You’ll see a big, simple list that’s easy to tap in the store.'),
-    h3('Be out in'), seg([[0, 'No timer'], [15, '15 min'], [25, '25 min'], [45, '45 min']], 0, (v) => { minutes = v; })],
-  [btn('Not now', closeSheet), btn('Let’s go!', () => { sound(); store.set('trip', JSON.stringify({ start: Date.now(), minutes, list: current, ids: live.map((x) => x.id) })); render(); tripSheet(); }, 'btn go')]);
+  sound();
+  store.set('trip', JSON.stringify({ start: Date.now(), list: current, ids: live.map((x) => x.id) }));
+  render();
+  tripSheet();
+}
+// The photo of a thing, or its emoji when it has none (or the photo is gone). With `i`, they pop up one after the other
+function photoTile(x, i = -1) {
+  const box = h('span', { class: 'shot' + (i < 0 ? '' : ' pops'), style: i < 0 ? null : 'animation-delay:' + Math.min(i, 10) * 55 + 'ms', 'aria-hidden': 'true' }, emojiOf(x));
+  const show = (url) => { if (url) box.replaceChildren(h('img', { src: url, alt: '' })); };
+  if (photoCache.has(x.photo)) show(photoCache.get(x.photo)); else if (x.photo) photos.get(x.photo).then(show).catch(() => {});
+  return box;
 }
 function tripSheet() {
-  const t = tripNow(), clock = h('p', { class: 'clock', role: 'timer' }), under = h('p', { class: 'muted', style: 'text-align:center' }), box = h('div');
+  const t = tripNow(), under = h('p', { class: 'muted', role: 'status' }), bar = h('i'), box = h('div');
   const mine = () => items().filter((x) => !x.wish && !onWay(x) && listOf(x) === t.list && (t.ids.includes(x.id) || (!x.done && x.at > t.start)));
-  const row = (x) => h('li', { class: 'item' + (x.done ? ' done' : ''), style: '--c:' + GROUPS[groupOf(x)].color }, h('button', { type: 'button', class: 'row big-row', ariaPressed: String(!!x.done), onclick: () => { const y = get(x.id); if (y) setDone(y, !y.done); draw(); } },
-    h('span', { class: 'tick', 'aria-hidden': 'true' }, h('i', {}, '✓')), h('span', { class: 'body' }, h('span', { class: 'name', dir: 'auto' }, x.name), ' ', h('span', { class: 'qty' }, x.qty && showQty(x.qty)), h('span', { class: 'info', dir: 'auto' }, [x.price && cash(cost(x)), x.note, x.steps?.map((s) => s.t).join(', ')].filter(Boolean).join(' · ')))));
+  const fresh = new Set(); // just ticked: these stay where they are for a moment, so nothing moves under the thumb
+  let first = true; // the pictures pop up when the trip opens, not on every tap
+  const tap = (x) => { const y = get(x.id); if (!y) return; if (y.done) fresh.delete(y.id); else fresh.add(y.id); setDone(y, !y.done); draw(); };
+  // A photo opens big, to compare with what is on the shelf; closing it goes back to the trip
+  const look = (x) => photos.get(x.photo).then((url) => { if (!url || !box.isConnected) return; photoSheet(x, url, btn('Back to shopping', tripSheet, 'btn go')); leave = tripSheet; }).catch(() => {});
+  const tile = (x, i) => h('li', { class: 'tile' + (x.done ? ' got' : '') + (x.urgent ? ' hot' : ''), style: '--c:' + GROUPS[groupOf(x)].color },
+    h('button', { type: 'button', class: 'take', 'data-id': x.id, ariaPressed: String(!!x.done), onclick: () => tap(x) }, photoTile(x, first ? i : -1),
+      h('span', {}, h('span', { class: 'name', dir: 'auto' }, x.name), ' ', x.qty && h('span', { class: 'qty' }, showQty(x.qty))), h('span', { class: 'info', dir: 'auto' }, [x.price && cash(cost(x)), x.note, x.steps?.map((s) => s.t).join(', ')].filter(Boolean).join(' · '))),
+    x.photo && btn('🔍', () => look(x), 'see', { 'aria-label': 'See the photo of ' + x.name }));
   const draw = () => {
-    const list = mine(), left = list.filter((x) => !x.done).sort((a, b) => !!b.urgent - !!a.urgent), got = list.filter((x) => x.done), spent = sum(got, cost);
-    under.textContent = left.length ? got.length + ' of ' + list.length + ' in the basket' + (spent ? ' · ' + cash(spent) : '') : 'That’s everything! Tap Finish.';
-    const part = (title, l) => l.length ? [h3(title), h('ul', { class: 'items' }, l.map(row))] : [];
-    box.replaceChildren(...Object.keys(GROUPS).flatMap((g) => part(GROUPS[g].emoji + ' ' + GROUPS[g].name, left.filter((x) => groupOf(x) === g))), ...part('In the basket', got));
+    clearTimeout(settle);
+    if (fresh.size) settle = setTimeout(() => { fresh.clear(); if (box.isConnected) draw(); }, 1500);
+    const list = mine(), got = list.filter((x) => x.done), left = list.filter((x) => !x.done || fresh.has(x.id)).sort((a, b) => !!b.urgent - !!a.urgent), spent = sum(got, cost), focus = box.contains(document.activeElement) && document.activeElement.dataset.id;
+    under.textContent = list.length && got.length === list.length ? 'That’s everything! Tap Finish.' : got.length + ' of ' + list.length + ' in the basket' + (spent ? ' · ' + cash(spent) : '');
+    bar.style.width = (list.length ? got.length / list.length * 100 : 0) + '%';
+    const aisles = Object.keys(GROUPS).flatMap((g) => left.filter((x) => groupOf(x) === g)); // things that stand together come together
+    const basket = got.filter((x) => !fresh.has(x.id));
+    box.replaceChildren(...real([h('ul', { class: 'tiles' }, aisles.map(tile)), basket.length && [h3('🧺 In the basket'), h('div', { class: 'seg basket' }, basket.map((x) => btn([photoTile(x), h('span', { dir: 'auto' }, x.name)], () => tap(x), '', { 'data-id': x.id, 'aria-label': 'Put back ' + x.name })))]]));
+    if (focus) [...box.querySelectorAll('[data-id]')].find((e) => e.dataset.id === focus)?.focus({ preventScroll: true });
+    first = false;
   };
-  sheet('Shopping trip', [clock, under, box], [btn('Stop', () => { store.set('trip', null); closeSheet(); render(); }), btn('Finish', () => tripEnd(t, mine()), 'btn go')]);
+  const more = h('input', { class: 'field', dir: 'auto', maxLength: 200, autocomplete: 'off', enterKeyHint: 'done', placeholder: 'Forgot something?', 'aria-label': 'Add something to this trip' });
+  const add = h('form', { class: 'with', style: 'margin-top:14px', onsubmit: (e) => { e.preventDefault(); const l = split(more.value).map(parse); more.value = ''; if (l.length) { feed(l); draw(); } } }, more, h('button', { class: 'btn' }, 'Add'));
+  const away = () => { if (!mine().some((x) => x.done)) store.set('trip', null); closeSheet(); render(); }; // with nothing taken yet there is no trip to come back to
+  const end = () => mine().some((x) => x.done) ? tripEnd(t, mine()) : away();
+  sheet('Shopping', [h('div', { class: 'far' }, under, h('div', { class: 'bar', 'aria-hidden': 'true' }, bar)), box, t.list === current && add], [btn('Close', away), btn('Finish', end, 'btn go')]);
+  leave = away;
   draw();
   redraw = draw;
-  const tick = () => {
-    if (!clock.isConnected) { clearInterval(tripTimer); wakeLock?.release().catch(() => {}); wakeLock = null; return; }
-    const s = Math.max(0, Math.floor((t.minutes ? t.start + t.minutes * 6e4 - Date.now() : Date.now() - t.start) / 1000));
-    clock.textContent = Math.floor(s / 60) + ':' + pad(s % 60);
-  };
-  clearInterval(tripTimer);
-  tripTimer = setInterval(tick, 1000);
-  tick();
-  navigator.wakeLock?.request('screen').then((w) => { if (clock.isConnected) wakeLock = w; else w.release(); }).catch(() => {}); // keeps the screen on in the store
+  navigator.wakeLock?.request('screen').then((w) => { if (box.isConnected) { wakeLock?.release().catch(() => {}); wakeLock = w; } else w.release(); }).catch(() => {}); // keeps the screen on in the store
 }
+$('sheet').addEventListener('close', () => { clearTimeout(settle); wakeLock?.release().catch(() => {}); wakeLock = null; });
 function tripEnd(t, list) {
-  const got = bought.filter((b) => b.at >= t.start), spent = sum(got, (b) => b.cost), left = list.filter((x) => !x.done), minutes = Math.max(1, Math.round((Date.now() - t.start) / 6e4));
+  const got = bought.filter((b) => b.at >= t.start), spent = sum(got, (b) => b.cost), left = list.filter((x) => !x.done);
   store.set('trip', null);
-  let badges = [];
-  if (got.length) { game.trips++; badges = earn(10); }
+  const badges = got.length ? (game.trips++, earn(10)) : [];
   render();
-  sheet(got.length ? 'Home we go!' : 'Trip over', big(got.length, got.length === 1 ? 'thing bought' : 'things bought', ['⏱️ ' + plural(minutes, 'minute'), spent && '💰 About ' + cash(spent), got.length && '⭐ +10 XP for the trip', ...badges, left.length && plural(left.length, 'thing') + ' still to get']),
-    [left.length && got.length ? btn('Rest tomorrow', () => { closeSheet(); moveTo(left, addDays(today(), 1), 'Moved to tomorrow'); }) : '', btn('Nice!', closeSheet, 'btn go')].filter(Boolean));
+  sheet('Home we go!', big(got.length, got.length === 1 ? 'thing bought' : 'things bought', [spent && '💰 About ' + cash(spent), got.length && '⭐ +10 XP for the trip', ...badges, left.length && plural(left.length, 'thing') + ' still to get']),
+    [left.length ? btn('Rest tomorrow', () => { closeSheet(); moveTo(left, addDays(today(), 1), 'Moved to tomorrow'); }) : '', btn('Nice!', closeSheet, 'btn go')].filter(Boolean));
   if (got.length) confetti();
 }
 
