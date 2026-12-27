@@ -34,7 +34,7 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 | `munchie-stores` | online stores, `{ name, url, sells }` with `{q}` where the name of the thing goes and `food`, `rest` or nothing (both) for what it sells; the first is the favorite |
 | `munchie-lists` | the separate lists; `main` always exists |
 | `munchie-game`, `munchie-wear` | points and badges, and the outfit |
-| `munchie-trip` | a shopping trip in progress |
+| `munchie-trip` | a shopping trip in progress: `{ start, list, ids }` |
 | `munchie-name`, `-theme`, `-mode`, `-text`, `-sound`, `-money` | settings |
 | `munchie-smart`, `-smartnote`, `-code` | Smart add on or off, its first-use note, and a random code for its daily limit |
 | `munchie-damaged` | saved items as they were found, when some could not be read |

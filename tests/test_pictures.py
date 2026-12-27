@@ -21,5 +21,12 @@ with app() as p:
     g.evaluate('''async () => { await photos.put('p1', 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='); patch(get('a'), { photo: 'p1' }); }''')
     g.fill('#new', 'milk'); g.wait_for_selector('#feed .peek img'); assert row(g, 'Milk').locator('.pic img').is_visible()
     g.fill('#new', 'tea'); g.wait_for_timeout(50); eq(peek.inner_text(), '🍵')
+    # going shopping: the same pictures, big, straight away; a photo opens bigger and comes back
+    g.fill('#new', ''); g.click('#shop'); tile = lambda n: g.locator('#sheet .tile', has=g.get_by_text(n, exact=True))
+    eq((tile('bread').locator('.shot').inner_text(), tile('Blarg').locator('.shot').inner_text(), tile('Milk').locator('.shot img').count()), ('🍞', '🧺', 1)); eq(g.locator('#sheet .pops').count(), 4)
+    tap(g, 'See the photo of Milk'); g.wait_for_selector('#sheet img.photo'); assert not saved(g)['Milk']['done']; tap(g, 'Back to shopping'); assert tile('Milk').is_visible()
+    tile('bread').locator('.take').click(); assert saved(g)['bread']['done']; eq(g.locator('#sheet .pops').count(), 0); eq(tile('Milk').locator('.shot img').count(), 1); tap(g, 'Close')
+    # a photo that is gone leaves the emoji
+    g.evaluate("patch(get('b'), { photo: 'gone' })"); g.click('#trip-on'); g.wait_for_timeout(100); eq(tile('Zorp').locator('.shot').inner_text(), '🏠')
     eq(p.errors, [])
 print('pictures ok')
