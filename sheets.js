@@ -3,7 +3,7 @@ const muted = (text, style = 'margin-bottom:10px') => h('p', { class: 'muted', s
 const h3 = (text) => h('h3', {}, text);
 const errLine = (text = '') => h('p', { class: 'err', role: 'status' }, text);
 const backDone = () => [btn('Back', menuSheet), btn('Done', closeSheet, 'btn go')];
-const photoSheet = (x, src, acts) => sheet(x.name, h('img', { class: 'photo', style: 'max-height:65dvh', alt: 'Photo of ' + x.name, src }), acts);
+const photoSheet = (x, src) => sheet(x.name, h('img', { class: 'photo', style: 'max-height:65dvh', alt: 'Photo of ' + x.name, src }));
 function download(file) {
   const a = h('a', { href: URL.createObjectURL(file), download: file.name });
   a.click();
@@ -169,12 +169,9 @@ function tripSheet() {
   const fresh = new Set(); // just ticked: these stay where they are for a moment, so nothing moves under the thumb
   let first = true; // the pictures pop up when the trip opens, not on every tap
   const tap = (x) => { const y = get(x.id); if (!y) return; if (y.done) fresh.delete(y.id); else fresh.add(y.id); setDone(y, !y.done); draw(); };
-  // A photo opens big, to compare with what is on the shelf; closing it goes back to the trip
-  const look = (x) => photos.get(x.photo).then((url) => { if (!url || !box.isConnected) return; photoSheet(x, url, btn('Back to shopping', tripSheet, 'btn go')); leave = tripSheet; }).catch(() => {});
   const tile = (x, i) => h('li', { class: 'tile' + (x.done ? ' got' : '') + (x.urgent ? ' hot' : ''), style: '--c:' + GROUPS[groupOf(x)].color },
     h('button', { type: 'button', class: 'take', 'data-id': x.id, ariaPressed: String(!!x.done), onclick: () => tap(x) }, photoTile(x, first ? i : -1),
-      h('span', {}, h('span', { class: 'name', dir: 'auto' }, x.name), ' ', x.qty && h('span', { class: 'qty' }, showQty(x.qty))), h('span', { class: 'info', dir: 'auto' }, [x.price && cash(cost(x)), x.note, x.steps?.map((s) => s.t).join(', ')].filter(Boolean).join(' · '))),
-    x.photo && btn('🔍', () => look(x), 'see', { 'aria-label': 'See the photo of ' + x.name }));
+      h('span', {}, h('span', { class: 'name', dir: 'auto' }, x.name), ' ', x.qty && h('span', { class: 'qty' }, showQty(x.qty))), h('span', { class: 'info', dir: 'auto' }, [x.price && cash(cost(x)), x.note, x.steps?.map((s) => s.t).join(', ')].filter(Boolean).join(' · '))));
   const draw = () => {
     clearTimeout(settle);
     if (fresh.size) settle = setTimeout(() => { fresh.clear(); if (box.isConnected) draw(); }, 1500);
