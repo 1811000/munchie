@@ -44,7 +44,7 @@ function makeRow(id) {
 }
 function fillRow(li, x) {
   const id = x.id;
-  const now = JSON.stringify([x, day, today(), money(), stores[0]]);
+  const now = JSON.stringify([x, day, today(), money(), storesFor(x)[0]]);
   if (li.dataset.was === now) return; // only what changed is drawn again
   li.dataset.was = now;
   const q = (s) => li.querySelector(s), g = GROUPS[groupOf(x)];
@@ -61,7 +61,7 @@ function fillRow(li, x) {
   press(q('.tick'), x.done);
   q('.badge').textContent = x.urgent && !x.done ? '🔥' : g.emoji;
   // An own link opens the product. Otherwise a thing you buy online gets a search in the favorite store, with the order form ready for when you come back
-  const link = !x.done && safeLink(x.link || ''), find = !link && !x.done && !onWay(x) && groupOf(x) === 'web' && stores[0];
+  const link = !x.done && safeLink(x.link || ''), find = !link && !x.done && !onWay(x) && groupOf(x) === 'web' && storesFor(x)[0];
   q('.link').hidden = !link && !find;
   q('.link').onclick = find ? () => { openStore(find, x); setTimeout(() => { const y = get(id); if (y && topmost() === document.body) findSheet(y); }, 400); } : null;
   if (q('.link').dataset.find !== String(!!find)) { q('.link').dataset.find = !!find; q('.link').innerHTML = find ? ICON.find : ICON.link; }

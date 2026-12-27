@@ -29,7 +29,7 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 | `munchie-history` | what has been fed before and its details, for quick add |
 | `munchie-bought` | one line for each thing ticked off |
 | `munchie-removed` | deleted items, kept for 30 days |
-| `munchie-stores` | online stores, `{ name, url }` with `{q}` where the name of the thing goes; the first is the favorite |
+| `munchie-stores` | online stores, `{ name, url, sells }` with `{q}` where the name of the thing goes and `food`, `rest` or nothing (both) for what it sells; the first is the favorite |
 | `munchie-lists` | the separate lists; `main` always exists |
 | `munchie-game`, `munchie-wear` | points and badges, and the outfit |
 | `munchie-trip` | a shopping trip in progress |
