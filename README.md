@@ -11,6 +11,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `monster.js`: Munchie, outfits, levels and badges
 - `core.js`: storage, photos, pop-ups, sounds, finishing an item
 - `list.js`: the list, swipes, adding, and the Plan, Wishes and Munchie pages
+- `stores.js`: online stores, and orders on the way
 - `smart.js`: Smart add, which sends a spoken sentence to an AI and shows what it understood
 - `sheets.js`: every pop-up, from editing to backup
 - `start.js`: reminders, daily cards, updates, start-up
@@ -23,11 +24,12 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 
 | Key in `localStorage` | Holds |
 |---|---|
-| `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` and `asked` when set. Since version 5 also `low` (no rush), `day`, `time`, `rep` (`d7`, `m1`), `back`, `nag`, `steps`, `wish` and `by` (month to buy a wish) |
+| `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` and `asked` when set. Since version 5 also `low` (no rush), `day`, `time`, `rep` (`d7`, `m1`), `back`, `nag`, `steps`, `wish` and `by` (month to buy a wish). Since version 8 also `shop`, `ordered` and `due` for something ordered online: the store, the day it was ordered and the day it should come |
 | `munchie-pending` | changes not saved yet |
 | `munchie-history` | what has been fed before and its details, for quick add |
 | `munchie-bought` | one line for each thing ticked off |
 | `munchie-removed` | deleted items, kept for 30 days |
+| `munchie-stores` | online stores, `{ name, url }` with `{q}` where the name of the thing goes; the first is the favorite |
 | `munchie-lists` | the separate lists; `main` always exists |
 | `munchie-game`, `munchie-wear` | points and badges, and the outfit |
 | `munchie-trip` | a shopping trip in progress |
@@ -56,6 +58,7 @@ python tests/test_words.py    # understanding what is typed
 python tests/test_list.py     # list, adding, editing, swipes
 python tests/test_plan.py     # days, repeats, wishes, trips, levels
 python tests/test_moving.py   # an old saved list, backup, updates
+python tests/test_orders.py   # online stores and orders on the way
 python tests/test_smart.py    # Smart add, with a pretend AI
 ```
 

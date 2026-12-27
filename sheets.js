@@ -89,7 +89,10 @@ function editSheet(x) {
   const needs = [h3('How much you need it'), seg([['low', '🌿 No rush'], ['', '⭐ Normal'], ['now', '🔥 Need it now']], f.urgent ? 'now' : f.low ? 'low' : '', (v) => { f.urgent = v === 'now'; f.low = v === 'low'; }),
     h3('When'), dayBox, h('div', { class: 'two', style: 'margin-top:8px' }, dateIn, timeIn), alertBtn,
     h3('Buy it again'), seg(REPEATS.some(([v]) => v === (x.rep || '')) ? REPEATS : [...REPEATS, [x.rep, repText(x.rep)]], x.rep || '', (v) => { f.rep = v; })];
-  sheet(x.wish ? 'Edit wish' : 'Edit item', [nameBox, h('div', { class: 'two' }, qtyBox, priceBox), x.wish ? h('label', { class: 'f' }, 'When', by) : needs,
+  // Saves first, so nothing typed is lost; true when the sheet could be closed
+  const first = async () => { await save(); return !err.textContent && !!get(x.id); };
+  const find = !onWay(x) && !x.done && btn('🔎 Find it online', async () => { if (await first()) findSheet(get(x.id)); }, 'btn solo');
+  sheet(x.wish ? 'Edit wish' : 'Edit item', [onWay(x) && orderCard(x, first), nameBox, h('div', { class: 'two' }, qtyBox, priceBox), find, x.wish ? h('label', { class: 'f' }, 'When', by) : needs,
     !x.wish && lists.length > 1 ? h('div', { class: 'two' }, groupBox, listBox) : groupBox, moreBtn, extra, err],
   [btn('🗑️', () => { const now = get(x.id); closeSheet(); if (now) discard(now); }, 'btn bin', { 'aria-label': 'Delete' }), btn('Cancel', closeSheet), btn('Save', () => save(), 'btn go')]);
   leave = () => save(); // nothing typed is lost by tapping outside; Cancel is there to drop it
@@ -135,6 +138,7 @@ function wishSheet(x) {
   sheet(x.name, opts(
     opt('📝', 'Put it on my list', listName(), () => { closeSheet(); toast('It’s on your list now', patch(x, { wish: undefined, by: undefined, at: Date.now(), list: listField(current) })); }),
     opt('🎉', 'I already got it!', '', () => { closeSheet(); setDone(get(x.id), true); }),
+    opt('🔎', 'Find it online', '', () => findSheet(x)),
     opt('✏️', 'Edit', '', () => editSheet(x))), btn('Cancel', closeSheet));
 }
 
@@ -143,7 +147,7 @@ const tripNow = () => store.json('trip', (t) => isObj(t) && t.start > 0 && Array
 let tripTimer, wakeLock;
 $('shop').onclick = $('trip-on').onclick = () => tripNow() ? tripSheet() : tripStart();
 function tripStart() {
-  const live = here().filter((x) => !x.done), total = sum(live, cost);
+  const live = here().filter((x) => !x.done && !onWay(x)), total = sum(live, cost);
   let minutes = 0;
   if (!live.length) { sheet('Going shopping?', muted('There’s nothing to get here yet. Feed me something first.'), btn('Okay', closeSheet, 'btn go')); return; }
   sheet('Going shopping?', [muted((day ? DayText(day) + ', ' : '') + listName() + ': ' + live.length + ' to get' + (total ? ', about ' + cash(total) : '') + '. You’ll see a big, simple list that’s easy to tap in the store.'),
@@ -152,7 +156,7 @@ function tripStart() {
 }
 function tripSheet() {
   const t = tripNow(), clock = h('p', { class: 'clock', role: 'timer' }), under = h('p', { class: 'muted', style: 'text-align:center' }), box = h('div');
-  const mine = () => items().filter((x) => !x.wish && listOf(x) === t.list && (t.ids.includes(x.id) || (!x.done && x.at > t.start)));
+  const mine = () => items().filter((x) => !x.wish && !onWay(x) && listOf(x) === t.list && (t.ids.includes(x.id) || (!x.done && x.at > t.start)));
   const row = (x) => h('li', { class: 'item' + (x.done ? ' done' : ''), style: '--c:' + GROUPS[groupOf(x)].color }, h('button', { type: 'button', class: 'row big-row', ariaPressed: String(!!x.done), onclick: () => { const y = get(x.id); if (y) setDone(y, !y.done); draw(); } },
     h('span', { class: 'tick', 'aria-hidden': 'true' }, h('i', {}, '✓')), h('span', { class: 'body' }, h('span', { class: 'name', dir: 'auto' }, x.name), ' ', h('span', { class: 'qty' }, x.qty && showQty(x.qty)), h('span', { class: 'info', dir: 'auto' }, [x.price && cash(cost(x)), x.note, x.steps?.map((s) => s.t).join(', ')].filter(Boolean).join(' · ')))));
   const draw = () => {
@@ -257,7 +261,7 @@ $('menu').onclick = menuSheet;
 function menuSheet() {
   const time = (k) => store.get(k) ? clockText(store.get(k)) : 'Off', on = (k, usual) => (store.get(k) || usual) === 'on' ? 'On' : 'Off';
   const flip = (emoji, text, k, usual) => { const b = opt(emoji, text, on(k, usual), () => { store.set(k, on(k, usual) === 'On' ? 'off' : 'on'); b.lastChild.textContent = on(k, usual); press(b, on(k, usual) === 'On'); if (k === 'sound') crunch(); if (k === 'sort') render(); }, { ariaPressed: String(on(k, usual) === 'On') }); return b; };
-  sheet('Menu', [opts(opt('🔍', 'Search', 'Everything', searchSheet), opt('📚', 'Lists', plural(lists.length, 'list'), listsSheet), opt('♻️', 'Recently removed', removed.length ? plural(removed.length, 'item') : 'Empty', binSheet)),
+  sheet('Menu', [opts(opt('🔍', 'Search', 'Everything', searchSheet), opt('📚', 'Lists', plural(lists.length, 'list'), listsSheet), opt('🏬', 'Online stores', plural(stores.length, 'store'), () => storesSheet()), opt('♻️', 'Recently removed', removed.length ? plural(removed.length, 'item') : 'Empty', binSheet)),
     h3('Look and sound'), opts(opt('🎨', 'Theme and text size', THEMES.find(([id]) => id === root.dataset.theme)[2], lookSheet), flip('🔊', 'Munching sounds', 'sound', 'off'), flip('🗂️', 'Sort into groups', 'sort', 'on')),
     h3('Reminders'), opts(flip('🔔', 'Ring at the set time', 'alarm', 'on'), opt('🌞', 'Morning briefing', time('brief'), () => timeSheet('brief')), opt('🌙', 'Evening wrap-up', time('wrap'), () => timeSheet('wrap')), opt('🎵', 'Test the chime', '', chime)),
     muted('These work while ' + APP + ' is open. For an alert when it’s closed, open an item, pick a day and add it to iPhone Calendar.', 'margin:8px 2px 0'),
@@ -287,7 +291,7 @@ function searchSheet() {
   const draw = () => {
     const q = keyOf(tidy(input.value)), mine = q ? items().filter((x) => keyOf([x.name, x.note, x.qty, ...(x.steps || []).map((s) => s.t)].join(' ')).includes(q)) : [], seen = new Set(mine.map((x) => keyOf(x.name)));
     const old = q ? [...bought].reverse().filter((b) => { const k = keyOf(b.name); return k.includes(q) && !seen.has(k) && seen.add(k); }).slice(0, 20) : [], part = (t, l) => l.length > 0 && [h3(t), opts(l)];
-    out.replaceChildren(...real([part('On your lists', mine.filter((x) => !x.wish).map((x) => mini(x, x.done ? 'Bought' : lists.length > 1 ? lists.find((l) => l.id === listOf(x)).name : x.day && DayText(x.day)))),
+    out.replaceChildren(...real([part('On your lists', mine.filter((x) => !x.wish).map((x) => mini(x, x.done ? 'Bought' : onWay(x) ? '📦 On the way' : lists.length > 1 ? lists.find((l) => l.id === listOf(x)).name : x.day && DayText(x.day)))),
       part('Wishes', mine.filter((x) => x.wish).map((x) => mini(x, x.done && 'Granted'))), part('Bought before', old.map((b) => mini(b, 'Add again', () => { closeSheet(); feed([{ name: b.name }]); }))),
       q && !mine.length && !old.length && muted('No “' + tidy(input.value) + '” anywhere.', 'margin-top:14px')]));
   };
@@ -353,7 +357,7 @@ async function exportSheet() {
   let code = '';
   const pics = {}, at = +store.get('backed'), backedUp = () => store.set('backed', Date.now());
   const link = () => location.origin + location.pathname + '#import=' + code;
-  const asText = () => listName() + '\n' + here().filter((x) => !x.done).map((x) => '• ' + x.name + (x.qty ? ' ' + showQty(x.qty) : '')).join('\n');
+  const asText = () => listName() + '\n' + here().filter((x) => !x.done && !onWay(x)).map((x) => '• ' + x.name + (x.qty ? ' ' + showQty(x.qty) : '')).join('\n');
   const copy = async (text, done) => { try { await navigator.clipboard.writeText(text); toast(done); return true; } catch { toast('I couldn’t copy that here'); return false; } };
   const share = async (what, text, done) => { if (!navigator.share) return copy(text, done); try { await navigator.share(what); return true; } catch (e) { return e.name !== 'AbortError' && copy(text, done); } };
   const save = async () => {
@@ -404,7 +408,7 @@ function clean(b) { // nothing in a backup is trusted: every value is checked be
   const time = (n) => Number.isFinite(n) && n > 0 ? Math.min(n, Date.now()) : 0, amount = (n) => Number.isFinite(n) && n > 0 && n < 1e8 ? n : 0, cat = (c) => one(c, (v) => Object.hasOwn(GROUPS, v)), id = (v) => one(v, (s) => ID.test(s));
   const pics = Object.entries(isObj(b.photos) ? b.photos : {}).filter(([k, url]) => id(k) && one(url, (u) => /^data:image\/jpeg;base64,[a-z\d+/=]+$/i.test(u))), have = new Set(pics.map(([k]) => k));
   const extra = (x) => ({ cat: cat(x.cat), price: amount(x.price), note: text(x.note, 500), link: safeLink(text(x.link, 2000)), photo: have.has(x.photo) || photoCache.has(x.photo) ? x.photo : '' });
-  const item = (d) => data({ ...extra(d), name: tidy(text(d.name)), done: d.done === true, at: time(d.at) || Date.now(), asked: time(d.asked), qty: text(d.qty, 20), urgent: d.urgent === true, low: d.low === true, nag: d.nag === true, wish: d.wish === true, list: id(d.list),
+  const item = (d) => data({ ...extra(d), name: tidy(text(d.name)), done: d.done === true, at: time(d.at) || Date.now(), asked: time(d.asked), qty: text(d.qty, 20), urgent: d.urgent === true, low: d.low === true, nag: d.nag === true, wish: d.wish === true, list: id(d.list), shop: text(d.shop, 40), ordered: one(d.ordered, isDay), due: one(d.due, isDay),
     day: one(d.day, isDay), time: one(d.time, isTime), rep: one(d.rep, isRep), back: isRep(d.rep) ? one(d.back, isDay) : '', date: isRep(d.rep) && d.date >= 1 && d.date <= 31 ? Math.floor(d.date) : 0, by: one(d.by, (v) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v)), steps: arr(d.steps).filter((s) => text(s?.t)).slice(0, 30).map((s) => ({ t: text(s.t), d: s.d === true })) });
   return {
     pics,

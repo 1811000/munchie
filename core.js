@@ -30,6 +30,7 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const DAY = 864e5;
 const APP = document.title; // the app's name; Munchie is the monster in it
 const ICON = {
+  find: '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9.5" cy="9.5" r="6"/><path d="M14 14l5 5"/></svg>',
   mic: '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
   link: '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3h7v7M19 3l-9 9M16 13v6H3V6h6"/></svg>'
 };
@@ -39,8 +40,8 @@ const ICON = {
 const named = (x) => isObj(x) && typeof x.name === 'string' && !!x.name.trim(), pairs = (l) => l.filter((e) => Array.isArray(e) && typeof e[0] === 'string' && named(e[1]));
 const readItems = () => new Map(pairs(store.json('items', Array.isArray, [])).map(([id, d]) => [id, mend(d)]));
 function mend(d) {
-  const x = { ...d, at: Number.isFinite(d.at) ? d.at : Date.now() }, fits = { day: isDay, back: isDay, time: isTime, rep: isRep, price: Number.isFinite, date: Number.isFinite, steps: (l) => Array.isArray(l) && l.every((s) => typeof s?.t === 'string') };
-  for (const k of ['cat', 'qty', 'note', 'link', 'photo', 'list', 'by']) fits[k] = (v) => typeof v === 'string';
+  const x = { ...d, at: Number.isFinite(d.at) ? d.at : Date.now() }, fits = { day: isDay, ordered: isDay, due: isDay, back: isDay, time: isTime, rep: isRep, price: Number.isFinite, date: Number.isFinite, steps: (l) => Array.isArray(l) && l.every((s) => typeof s?.t === 'string') };
+  for (const k of ['cat', 'qty', 'note', 'link', 'photo', 'list', 'by', 'shop']) fits[k] = (v) => typeof v === 'string';
   for (const k in fits) if (x[k] !== undefined && !fits[k](x[k])) delete x[k];
   return x;
 }
@@ -52,7 +53,7 @@ if (waiting.length) {
   if (store.set('items', JSON.stringify([...all]))) store.set('pending', '[]');
 }
 const firstRun = !all.size && !store.get('history');
-const FIELDS = ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'nag', 'steps', 'wish', 'by', 'date'];
+const FIELDS = ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'nag', 'steps', 'wish', 'by', 'date', 'shop', 'ordered', 'due'];
 const data = (x) => {
   const d = { name: x.name, done: !!x.done, at: x.at };
   for (const k of FIELDS) if (Array.isArray(x[k]) ? x[k].length : x[k]) d[k] = x[k];
@@ -105,6 +106,8 @@ function remember(name, more = {}, times = 0) {
 }
 
 /* ---------- Words for things ---------- */
+const onWay = (x) => !!x.ordered && !x.done; // ordered online, not here yet
+const dayOf = (x) => onWay(x) ? x.due : x.day; // the day it belongs to: an order belongs to the day it should come
 const listOf = (x) => lists.some((l) => l.id === x.list) ? x.list : 'main'; // an unknown list means the main one
 const listField = (id) => id === 'main' ? undefined : id;
 const listName = () => lists.find((l) => l.id === current).name;
@@ -369,17 +372,17 @@ function setDone(x, done) {
   keep.bought();
   const from = x.day || today(), date = x.rep?.[0] === 'm' ? x.date || fromKey(from).getDate() : undefined; // the date a monthly thing belongs to
   const back = x.rep ? nextTime(x.rep, from, date) : undefined;
-  const unbuy = patch(x, { done, back, date });
+  const unbuy = patch(x, { done, back, date, ordered: undefined, due: undefined });
   // Each thing pays once; emptying a list of three or more pays extra once a day
   const mates = items().filter((y) => !y.wish && listOf(y) === listOf(x)), once = x.id + '|' + x.at, sweepKey = 'clear|' + listOf(x) + '|' + today();
-  const fresh = !game.paid[once], sweep = !x.wish && mates.length >= 3 && mates.every((y) => y.done) && !game.paid[sweepKey];
+  const fresh = !game.paid[once], sweep = !x.wish && mates.length >= 3 && mates.every((y) => y.done || onWay(y)) && !game.paid[sweepKey];
   const xp = (fresh ? (x.urgent ? 15 : x.low ? 5 : 10) : 0) + (sweep ? 25 : 0);
   if (fresh) { game.paid[once] = 1; game.total++; if (x.urgent) game.urgent++; if (x.wish) game.wishes++; }
   if (sweep) { game.paid[sweepKey] = 1; game.cleared++; confetti(160); hop(3); }
   const badges = xp ? earn(xp) : [];
   if (xp) render();
   say(sweep ? 'All bought! Happy dance!' : x.wish ? 'A wish came true!' : pick(CHEERS));
-  toast('Bought ' + x.name + (xp ? ' · +' + xp + ' XP' : '') + (back ? ' · back ' + dayText(back) : '') + badges.map((b) => ' · ' + b).join(''), () => { bought = bought.filter((b) => b !== line); keep.bought(); unbuy(); });
+  toast((onWay(x) ? 'It’s here: ' : 'Bought ') + x.name + (xp ? ' · +' + xp + ' XP' : '') + (back ? ' · back ' + dayText(back) : '') + badges.map((b) => ' · ' + b).join(''), () => { bought = bought.filter((b) => b !== line); keep.bought(); unbuy(); });
 }
 function wake() { // things that repeat come back when their day arrives
   const due = items().filter((x) => x.done && x.rep && x.back && x.back <= today());
