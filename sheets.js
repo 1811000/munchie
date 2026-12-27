@@ -261,7 +261,7 @@ function menuSheet() {
     h3('Reminders'), opts(flip('🔔', 'Ring at the set time', 'alarm', 'on'), opt('🌞', 'Morning briefing', time('brief'), () => timeSheet('brief')), opt('🌙', 'Evening wrap-up', time('wrap'), () => timeSheet('wrap')), opt('🎵', 'Test the chime', '', chime)),
     muted('These work while ' + APP + ' is open. For an alert when it’s closed, open an item, pick a day and add it to iPhone Calendar.', 'margin:8px 2px 0'),
     h3('Backup and moving phones'), opts(opt('📤', 'Export or share', 'Code, link, file', exportSheet), opt('📥', 'Import', 'Code, file, list', () => importSheet())),
-    h3('More'), opts(opt('⚙️', 'More settings', 'Name, currency, voice', moreSheet), opt('👋', 'Replay the tour', '', () => tour(1)), opt('🔄', 'Check for updates', 'Version ' + VERSION, async () => { looked = 0; toast(await lookForUpdate() ? 'A new version is ready' : 'You have the latest version'); }))]);
+    h3('More'), opts(Ears && flip('✨', 'Smart add (AI) for the microphone', 'smart', 'on'), opt('⚙️', 'More settings', 'Name, currency, voice', moreSheet), opt('👋', 'Replay the tour', '', () => tour(1)), opt('🔄', 'Check for updates', 'Version ' + VERSION, async () => { looked = 0; toast(await lookForUpdate() ? 'A new version is ready' : 'You have the latest version'); }))]);
 }
 function lookSheet() {
   const box = h('div', { class: 'themes' });

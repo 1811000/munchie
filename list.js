@@ -293,17 +293,25 @@ for (const mic of mics) {
   mic.hidden = !Ears;
   mic.onclick = () => {
     if (ears) { ears.stop(); return; }
+    if (smartOn() && !store.get('smartnote')) { smartNote(mic.onclick); return; }
     const before = $('new').value.trim().replace(/[,،]$/, ''), me = ears = new Ears();
     let heard = '', trouble = '';
     me.lang = store.get('tongue') || navigator.language || 'en-US';
     me.interimResults = true;
     me.onresult = (e) => { heard = [...e.results].map((x) => x[0].transcript).join(' '); typed([before, spoken(tidy(heard))].filter(Boolean).join(', ').slice(0, 2000)); };
     me.onerror = (e) => { trouble = e.error; };
-    me.onend = () => {
+    me.onend = async () => {
       if (ears !== me) return;
       ears = null;
       mics.forEach((m) => press(m, false));
-      if (heard) say('Did I hear that right? Tap +');
+      if (heard) {
+        const box = $('new').value;
+        say('Let me think…');
+        const list = await askSmart(tidy(heard));
+        if (ears || $('new').value !== box) return; // added, changed or spoken again in the meantime
+        if (list?.length && topmost() === document.body) { typed(before); smartSheet(list, () => typed(box)); rest(); }
+        else say('Did I hear that right? Tap +');
+      }
       else if (/not-allowed|service|language|network/.test(trouble)) { say('I can’t listen here. Try the microphone on your keyboard.'); mic.parentNode.querySelector('input').focus(); }
       else say('I didn’t catch that. Try again?');
     };

@@ -11,6 +11,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `monster.js`: Munchie, outfits, levels and badges
 - `core.js`: storage, photos, pop-ups, sounds, finishing an item
 - `list.js`: the list, swipes, adding, and the Plan, Wishes and Munchie pages
+- `smart.js`: Smart add, which sends a spoken sentence to an AI and shows what it understood
 - `sheets.js`: every pop-up, from editing to backup
 - `start.js`: reminders, daily cards, updates, start-up
 - `cal.html`: hands a reminder to the iPhone calendar
@@ -18,7 +19,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 
 ## How it runs
 
-GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. There is no sign-in and no server: the list is kept in `localStorage` on the device, so nobody else can see it, it doesn't sync, and clearing the site's data erases it. People have real lists saved, so every change must keep loading what is already there.
+GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. There is no sign-in and no server: the list is kept in `localStorage` on the device, so nobody else can see it (except what Smart add sends, see below), it doesn't sync, and clearing the site's data erases it. People have real lists saved, so every change must keep loading what is already there.
 
 | Key in `localStorage` | Holds |
 |---|---|
@@ -31,9 +32,14 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 | `munchie-game`, `munchie-wear` | points and badges, and the outfit |
 | `munchie-trip` | a shopping trip in progress |
 | `munchie-name`, `-theme`, `-mode`, `-text`, `-sound`, `-money` | settings |
+| `munchie-smart`, `-smartnote`, `-code` | Smart add on or off, its first-use note, and a random code for its daily limit |
 | `munchie-fired`, `-backed`, `-weekend` and similar | reminders and cards already shown |
 
 Photos are small JPEGs in IndexedDB (`munchie`, store `photos`). A backup file carries all of this.
+
+## Smart add
+
+The microphone can use an AI to understand whole sentences. It runs on the same Cloudflare Worker as Daily Joy, at `/shop`; the code and set-up steps are in https://github.com/1811000/daily-joy/tree/main/push-server. No key belongs in this repo. The Worker gets the spoken sentence, the time, and the names, amounts and days of up to 60 open items, and stores only a daily counter. Without it, the words stay in the add box and `parse.js` reads them. Typed text never leaves the phone.
 
 ## Release
 
@@ -49,6 +55,7 @@ python tests/test_words.py    # understanding what is typed
 python tests/test_list.py     # list, adding, editing, swipes
 python tests/test_plan.py     # days, repeats, wishes, trips, levels
 python tests/test_moving.py   # an old saved list, backup, updates
+python tests/test_smart.py    # Smart add, with a pretend AI
 ```
 
 Set `CHROME=/path/to/chrome` to use an installed browser instead.
