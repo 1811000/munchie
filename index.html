@@ -9,13 +9,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Basket Joy">
-<meta name="version" content="21">
+<meta name="version" content="22">
 <meta name="theme-color" content="#FFC629">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png?v=21">
-<link rel="icon" href="icon-180.png?v=21">
+<link rel="apple-touch-icon" href="icon-180.png?v=22">
+<link rel="icon" href="icon-180.png?v=22">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
-<link rel="stylesheet" href="styles.css?v=21">
+<link rel="stylesheet" href="styles.css?v=22">
 <script>
 // The saved theme and text size, before anything is painted
 try {
@@ -31,14 +31,14 @@ try {
 <div id="app">
 <div id="v-list">
 <header class="hero">
-  <div class="top"><b class="brand">Basket Joy</b><button type="button" class="round" id="mode" aria-label="Switch between light and dark"></button><button type="button" class="round" id="menu" aria-label="Menu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.500"/><circle cx="12" cy="12" r="2.500"/><circle cx="19" cy="12" r="2.500"/></svg></button></div>
+  <div class="top"><b class="brand">Basket Joy</b><button type="button" class="round" id="menu" aria-label="Menu"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.500"/><circle cx="12" cy="12" r="2.500"/><circle cx="19" cy="12" r="2.500"/></svg></button></div>
   <div class="main">
     <div class="words">
       <p id="says" aria-live="polite"></p>
       <h1><button type="button" id="title" aria-haspopup="dialog"></button></h1>
       <p id="sub"></p>
     </div>
-    <button type="button" id="stage" aria-label="Your animal: level, badges and outfits">
+    <button type="button" id="stage" aria-label="Your animal: level and outfits">
       <svg class="ring" viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="61"/><circle id="ring" cx="66" cy="66" r="61" pathLength="100"/></svg>
       <span id="pet"></span><span id="level"></span>
     </button>
@@ -50,18 +50,15 @@ try {
   <form id="feed" class="add card">
     <div class="line"><input id="new" aria-label="Something to buy" placeholder="Add “eggs tomorrow”" dir="auto" maxlength="2000" autocomplete="off" enterkeyhint="done"><span class="peek" aria-hidden="true" hidden></span><button type="button" class="mic" aria-label="Say it" aria-pressed="false" hidden></button><button class="plus" aria-label="Add">+</button></div>
     <div id="quick" class="scroll" role="group" aria-label="Quick add" hidden></div>
-    <div id="extras" hidden><div class="scroll" id="c-day" role="group" aria-label="When"></div><div class="scroll" id="c-opt" role="group" aria-label="Details"></div></div>
+    <div id="extras" hidden><div class="scroll" id="c-day" role="group" aria-label="When"></div></div>
   </form>
   <button type="button" id="trip-on" class="banner" hidden></button>
   <button type="button" id="late" class="banner" hidden></button>
-  <div id="ask" class="card" role="group" aria-labelledby="ask-text" hidden><p id="ask-text"></p><div class="seg"><button type="button" id="ask-keep">Still want it</button><button type="button" id="ask-got">Bought it</button><button type="button" id="ask-drop">Let it go</button></div></div>
   <p id="status" role="status" class="banner" hidden></p>
   <div id="filters" class="scroll" role="group" aria-label="Show" hidden></div>
   <ul id="list"></ul>
   <div id="empty" hidden></div>
   <button type="button" id="clear" class="quiet" hidden>Clear what I bought</button>
-  <p id="spark" class="card"></p>
-  <button type="button" id="paste" class="quiet">📥 Import from clipboard</button>
 </main>
 </div>
 <div id="v-plan" class="page" hidden></div>
@@ -80,17 +77,17 @@ try {
 <dialog id="party" class="pop" aria-labelledby="party-title"></dialog>
 <input type="file" id="file" accept=".json,.txt,application/json,text/plain" aria-label="Backup file" hidden>
 <input type="file" id="snap" accept="image/*" aria-label="Photo" hidden>
-<script src="words.js?v=21"></script>
-<script src="pictures.js?v=21"></script>
-<script src="parse.js?v=21"></script>
-<script src="pal.js?v=21"></script>
-<script src="core.js?v=21"></script>
-<script src="list.js?v=21"></script>
-<script src="smart.js?v=21"></script>
-<script src="findphoto.js?v=21"></script>
-<script src="sheets.js?v=21"></script>
-<script src="stores.js?v=21"></script>
-<script src="basket.js?v=21"></script>
-<script src="start.js?v=21"></script>
+<script src="words.js?v=22"></script>
+<script src="pictures.js?v=22"></script>
+<script src="parse.js?v=22"></script>
+<script src="pal.js?v=22"></script>
+<script src="core.js?v=22"></script>
+<script src="list.js?v=22"></script>
+<script src="smart.js?v=22"></script>
+<script src="findphoto.js?v=22"></script>
+<script src="sheets.js?v=22"></script>
+<script src="stores.js?v=22"></script>
+<script src="basket.js?v=22"></script>
+<script src="start.js?v=22"></script>
 </body>
 </html>

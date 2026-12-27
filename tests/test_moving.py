@@ -27,7 +27,7 @@ with app() as p:
         if text: bring(n, text)
         else: n.wait_for_timeout(1200)
         tap(n, 'Import'); n.wait_for_timeout(200)
-        eq({k: v for k, v in saved(n).items()}, {**{d['name']: d for _, d in ITEMS}, 'Milk': {**{k: v for k, v in ITEMS[0][1].items() if k != 'steps'}, 'note': 'x ✓'}}) # a checklist becomes part of the note
+        eq({k: v for k, v in saved(n).items()}, {**{d['name']: d for _, d in ITEMS}, 'Milk': {**{k: v for k, v in ITEMS[0][1].items() if k != 'steps'}, 'note': 'x ✓'}, 'Boat': {**{k: v for k, v in ITEMS[1][1].items() if k != 'by'}, 'note': 'Maybe by June 2030'}}) # a checklist and the month of a wish become part of the note
         eq((n.evaluate('document.documentElement.dataset.theme'), saved(n, 'game')['xp'], len(saved(n, 'bought'))), ('ocean', 400, 1))
         bring(n, code); assert '0\n' in n.inner_text('#sheet .big'), 'a second time adds nothing'
     # a backup from the previous version
@@ -38,7 +38,7 @@ with app() as p:
     evil = json.dumps({'app': 'munchie', 'items': [['e1', {'name': '<img src=x onerror=boom()>', 'link': 'javascript:boom()', 'cat': '__proto__', 'day': '2026-99-99', 'rep': 'd0', 'time': 5, 'steps': 7, 'price': 'x', 'by': '<b>'}], ['e2', None], 5], 'lists': {'a': 1}, 'bought': [None, {'name': 'T', 'at': 'x'}], 'game': {'xp': 'NaN', 'badges': [1]}, 'photos': [], 'history': 'x', 'theme': 'x"y'})
     bring(n, evil); tap(n, 'Import'); n.wait_for_timeout(100); eq({k: v for k, v in saved(n)['<img src=x onerror=boom()>'].items() if k != 'at'}, {'name': '<img src=x onerror=boom()>', 'done': False}); eq(n.locator('#list img[src=x]').count(), 0)
     # a list from a chat
-    g.evaluate('closeSheet()'); g.evaluate('navigator.clipboard.writeText("1. Tomatoes\\n2) 2 kg rice\\n- 7up\\n• 3 pens")'); g.click('#paste'); g.wait_for_timeout(100); tap(g, 'Add them')
+    g.evaluate('closeSheet()'); g.evaluate('navigator.clipboard.writeText("1. Tomatoes\\n2) 2 kg rice\\n- 7up\\n• 3 pens")'); g.evaluate('importSheet()'); g.focus('#i-text'); g.keyboard.press('Control+v'); tap(g, 'Next'); g.wait_for_timeout(100); tap(g, 'Add them')
     s = saved(g); eq((s['rice']['qty'], s['pens']['qty'], 'Tomatoes' in s, '7up' in s), ('2 kg', '3', True, True))
 
     # versions agree, updates are noticed, and it opens with no connection

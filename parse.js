@@ -167,7 +167,7 @@ function parseWish(s) {
     text = m[1]; by = y + '-' + pad(mo + 1);
   }
   const { day, time, rep, ...x } = parse(text);
-  return { ...x, by };
+  return intoNote({ ...x, by });
 }
 // "I bought the milk" / "remove the milk" -> which thing it is about
 function command(s) {

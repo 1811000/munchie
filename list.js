@@ -1,6 +1,6 @@
 // The four pages (List, Plan, Wishes, and your animal), the add box and the microphone.
-let view = 'list', filter = 'all', folded = store.get('fold') !== 'off';
-const here = () => items().filter((x) => !x.wish && listOf(x) === current);
+let view = 'list', filter = 'all';
+const here = () => items().filter((x) => !x.wish && listOf(x) === current && !over(x));
 const sorting = () => store.get('sort') !== 'off';
 const byTime = (a, b) => (a.day || '9').localeCompare(b.day || '9') || (a.time || '99').localeCompare(b.time || '99') || !!a.low - !!b.low || b.at - a.at;
 const overdue = () => items().filter((x) => !x.wish && !x.done && !onWay(x) && x.day && x.day < today()).sort(byTime);
@@ -103,20 +103,18 @@ function render() {
   if (parts.length < 2) parts = others.length ? [['rest', urgent.length ? 'Can wait' : '', others]] : [];
   if (urgent.length) parts.unshift(['now', '🔥 Need now', urgent]);
   if (way.length && (filter === 'all' || filter === 'way')) parts.push(['way', '📦 On the way', way]);
-  if (done.length && (filter === 'all' || filter === 'done')) parts.push(['done', 'Bought', done]);
+  if (done.length && (filter === 'all' || filter === 'done')) parts.push(['done', 'Bought today', done]);
 
   for (const [id, li] of rows) if (!all.has(id)) { li.remove(); rows.delete(id); }
-  const shut = folded && filter !== 'done' && live.length > 0;
   const order = parts.flatMap(([g, title, l]) => {
-    const fold = g === 'done' && h('button', { type: 'button', id: 'fold', ariaExpanded: String(!shut), onclick: () => { folded = !shut; store.set('fold', folded ? 'on' : 'off'); render(); $('fold')?.focus(); } }, 'Bought · ' + l.length + (shut ? '  ▸' : '  ▾'));
-    const kids = g === 'done' && shut ? [] : l.map((x) => { if (!rows.has(x.id)) rows.set(x.id, makeRow(x.id)); fillRow(rows.get(x.id), x); return rows.get(x.id); });
-    return [...(title ? [h('li', { class: 'head' }, fold || title)] : []), ...kids];
+    const kids = l.map((x) => { if (!rows.has(x.id)) rows.set(x.id, makeRow(x.id)); fillRow(rows.get(x.id), x); return rows.get(x.id); });
+    return [...(title ? [h('li', { class: 'head' }, title)] : []), ...kids];
   });
   const ul = $('list'), focus = document.activeElement;
   for (const li of [...ul.children]) if (!order.includes(li)) li.remove();
   order.forEach((li, i) => { if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null); });
   if (focus !== document.activeElement && focus?.isConnected && ul.contains(focus)) focus.focus({ preventScroll: true });
-  $('clear').hidden = !done.some((x) => !x.back) || shut;
+  $('clear').hidden = !done.some((x) => !x.back);
 
   const chip = (v, text) => btn(text, () => { filter = v; render(); }, 'chip', { ariaPressed: String(filter === v) });
   $('filters').hidden = present.length + !!done.length + !!way.length < 2;
@@ -129,7 +127,6 @@ function render() {
   $('late').replaceChildren(h('span', {}, plural(late, 'thing') + ' left from earlier days'), h('b', {}, 'Review'));
   $('trip-on').hidden = !trip;
   $('trip-on').replaceChildren(h('span', {}, '🛒 You’re on a shopping trip'), h('b', {}, 'Open'));
-  askOld(live);
   quick();
   chips();
   if (view !== 'list') PAGES[view]();
@@ -164,20 +161,8 @@ $('clear').onclick = () => {
   say('All cleared. Light as a feather!');
 };
 
-// Something that has waited three weeks gets one question a day at most
-let asking = null;
-function askOld(live) {
-  asking = store.get('asked') !== new Date().toDateString() && live.filter((x) => !x.day && !x.low && Date.now() - Math.max(x.at, x.asked || 0) > 21 * DAY).sort((a, b) => a.at - b.at)[0] || null;
-  $('ask').hidden = !asking;
-  if (asking) $('ask-text').textContent = '“' + asking.name + '” has been in my basket for ' + Math.floor((Date.now() - asking.at) / (7 * DAY)) + ' weeks. Still want it?';
-}
-const answer = (fn) => () => { const x = asking; if (x) { store.set('asked', new Date().toDateString()); fn(x); } };
-$('ask-keep').onclick = answer((x) => { patch(x, { asked: Date.now() }); say('Okay, I’ll keep it safe.'); });
-$('ask-got').onclick = answer((x) => setDone(x, true));
-$('ask-drop').onclick = answer(discard);
-
 /* ---------- Adding ---------- */
-const PLAIN = { cat: '', prio: '', rep: '', day: '', time: '' };
+const PLAIN = { day: '', time: '' };
 let more = { ...PLAIN }; // picked with the chips under the add box
 const fields = [$('new'), $('new2')]; // the add box, and the small one that follows when you scroll
 function typed(text) {
@@ -189,7 +174,7 @@ function typed(text) {
 let peeked = '';
 function peek() {
   const text = $('new').value, last = /[,،;]\s*$/.test(text) ? '' : split(text).at(-1), name = last ? parse(last).name : '', key = keyOf(name);
-  const photo = key && (past.get(key)?.photo || here().find((x) => x.photo && keyOf(x.name) === key)?.photo), show = name && emojiOf({ name, cat: more.cat || past.get(key)?.cat });
+  const photo = key && (past.get(key)?.photo || here().find((x) => x.photo && keyOf(x.name) === key)?.photo), show = name && emojiOf({ name, cat: past.get(key)?.cat });
   const now = peeked = photo || show || '';
   const put = (kid) => { for (const p of document.querySelectorAll('.peek')) { p.hidden = !kid; if (p.dataset.now !== now) { p.dataset.now = now; p.replaceChildren(...(kid ? [kid.cloneNode(true)] : [])); } } };
   if (!photo) { put(show ? h('i', {}, show) : null); return; }
@@ -207,9 +192,6 @@ for (const f of fields) {
 }
 const picked = () => {
   const x = {}, on = more.day || (more.time && today());
-  if (more.cat) x.cat = more.cat;
-  if (more.prio) x[more.prio] = true;
-  if (more.rep) x.rep = more.rep;
   if (on) x.day = on;
   if (more.time) x.time = more.time;
   return x;
@@ -274,7 +256,7 @@ function quick() {
     feed([...others, it]);
   }, 'chip', { 'aria-label': 'Add ' + p.name })));
 }
-// Day, time, urgency, repeat and group: shown while the add box is in use
+// Day and time: shown while the add box is in use
 let using = false;
 function chips() {
   $('extras').hidden = !using && !$('new').value.trim() && !Object.values(more).some(Boolean);
@@ -282,15 +264,10 @@ function chips() {
   const now = today(), active = document.activeElement?.dataset?.k;
   const days = [['Today', now], ['Tomorrow', addDays(now, 1)], ['Weekend', weekendDay()]].filter(([, k], i, l) => l.findIndex(([, j]) => j === k) === i), known = days.some(([, k]) => k === more.day);
   const over = (type, key, ok, label) => h('input', { type, value: more[key], class: 'over', 'aria-label': label, onchange: (e) => { more[key] = ok(e.target.value) ? e.target.value : ''; e.target.blur(); chips(); } });
-  const next = (key, values) => () => { more[key] = values[(values.indexOf(more[key]) + 1) % values.length]; chips(); };
   $('c-day').replaceChildren(
     ...days.map(([t, k]) => btn(t, () => { more.day = more.day === k ? '' : k; chips(); }, 'chip', { ariaPressed: String(more.day === k), 'data-k': t })),
     h('label', { class: 'chip' + (more.day && !known ? ' on' : '') }, '📅 ' + (more.day && !known ? DayText(more.day) : 'Date'), over('date', 'day', isDay, 'Pick a date')),
     h('label', { class: 'chip' + (more.time ? ' on' : '') }, '🕒 ' + (more.time ? clockText(more.time) : 'Time'), over('time', 'time', isTime, 'Pick a time')));
-  $('c-opt').replaceChildren(
-    btn({ '': '⭐ Normal', urgent: '🔥 Need it now', low: '🌿 No rush' }[more.prio], next('prio', ['', 'urgent', 'low']), 'chip' + (more.prio ? ' on' : ''), { 'data-k': 'prio' }),
-    btn('🔁 ' + (more.rep ? repText(more.rep) : 'Repeat'), next('rep', REPEATS.map(([v]) => v)), 'chip' + (more.rep ? ' on' : ''), { 'data-k': 'rep' }),
-    btn(more.cat ? GROUPS[more.cat].emoji + ' ' + GROUPS[more.cat].name : '✨ Auto group', next('cat', ['', ...Object.keys(GROUPS)]), 'chip' + (more.cat ? ' on' : ''), { 'data-k': 'cat' }));
   if (active) $('extras').querySelector('[data-k="' + active + '"]')?.focus();
 }
 $('feed').addEventListener('focusin', () => { if (!using) { using = true; chips(); } });
@@ -367,23 +344,22 @@ const PAGES = {
       !days.size && !late.length && !odd.length && h('div', { style: 'margin-top:16px' }, big('🗓️', 'Nothing planned yet. Try “eggs tomorrow” or “coffee every 2 weeks”.'))]));
   },
   wish() {
-    const list = items().filter((x) => x.wish && !x.done).sort((a, b) => (a.by || '9').localeCompare(b.by || '9') || b.at - a.at), granted = bought.filter((b) => b.wish).reverse(), total = sum(list, cost);
+    const list = items().filter((x) => x.wish && !x.done), granted = bought.filter((b) => b.wish).reverse(), total = sum(list, cost);
     const on = document.activeElement?.id;
-    const input = h('input', { id: 'w-new', 'aria-label': 'New wish', placeholder: 'One day I’d love…', dir: 'auto', maxLength: 200, autocomplete: 'off', value: $('w-new')?.value || '' }), by = monthSelect('w-by', $('w-by')?.value);
+    const input = h('input', { id: 'w-new', 'aria-label': 'New wish', placeholder: 'One day I’d love…', dir: 'auto', maxLength: 200, autocomplete: 'off', value: $('w-new')?.value || '' });
     const add = (e) => {
       e.preventDefault();
       const w = tidy(input.value) && parseWish('wish ' + tidy(input.value));
       if (!w) return;
-      w.by ||= by.value;
-      input.value = by.value = '';
+      input.value = '';
       addWishes([w]);
       $('w-new').focus();
     };
     const row = (x) => h('div', { class: 'opt', style: 'padding:0 10px 0 0' }, mini(x, cost(x) ? cash(cost(x)) : ''), btn('Buy it', () => wishSheet(x), 'btn', { 'aria-label': 'Buy ' + x.name }));
     $('v-wish').replaceChildren(...real([h('h2', {}, 'Wishes'), h('p', { class: 'muted' }, 'Things for one day. They stay off your shopping list until you’re ready.'),
-      h('form', { class: 'add card', style: 'margin:14px 0 10px', onsubmit: add }, h('div', { class: 'line' }, input, h('button', { class: 'plus', 'aria-label': 'Add wish' }, '+')), h('div', { style: 'padding:4px 12px' }, by)),
+      h('form', { class: 'add card', style: 'margin:14px 0 10px', onsubmit: add }, h('div', { class: 'line' }, input, h('button', { class: 'plus', 'aria-label': 'Add wish' }, '+'))),
       total > 0 && h('p', { class: 'muted' }, 'All together: about ' + cash(total)),
-      [...new Set(list.map((x) => x.by || ''))].map((m) => [h('h3', {}, m ? 'Maybe by ' + monthText(m) : 'Some day'), opts(list.filter((x) => (x.by || '') === m).map(row))]),
+      list.length > 0 && h('div', { style: 'margin-top:12px' }, opts(list.map(row))),
       !list.length && h('div', { style: 'margin-top:12px' }, big('💫', 'No wishes yet. In the list you can also type “someday a record player by June”.')),
       granted.length > 0 && [h('h3', {}, 'Wishes granted'), opts(granted.slice(0, 50).map((b) => h('div', { class: 'opt' }, h('i', { 'aria-hidden': 'true' }, '✨'), h('b', { dir: 'auto' }, b.name), h('small', {}, DayText(boughtDay(b))))))]]));
     if (on === 'w-new' || on === 'w-by') $(on).focus();
@@ -391,15 +367,13 @@ const PAGES = {
   me() {
     const L = levelOf(game.xp), from = xpFor(L), next = xpFor(L + 1), look = wear();
     const outfit = (w) => h('button', { type: 'button', disabled: w.level > L, ariaPressed: String(look === w.id), onclick: () => { store.set('wear', w.id); render(); act($('me-pal'), 'wear', 950); } }, h('i', { 'aria-hidden': 'true' }, w.level > L ? '🔒' : w.emoji), w.name, w.level > L && h('small', {}, h('br'), 'Level ' + w.level));
-    const badge = (b) => h('li', { class: game.badges[b.id] ? '' : 'no' }, h('i', { 'aria-hidden': 'true' }, b.emoji), h('span', {}, b.name, h('small', {}, game.badges[b.id] ? 'Earned ' + dateText(game.badges[b.id], { day: 'numeric', month: 'short' }) : b.how)));
     $('v-me').replaceChildren(h('h2', {}, 'Your ' + friendName()),
       h('div', { class: 'me' }, h('button', { type: 'button', id: 'me-pal', 'aria-label': 'Tickle your ' + friendName(), svg: friend({ items: petItems.map((x) => x.e) }), onclick: () => act($('me-pal'), 'giggle', 720) }), h('div', { style: 'flex:1' }, h('b', {}, 'Level ' + L + ' ' + titleOf(L)), h('div', { class: 'xp' }, h('i', { style: 'width:' + (game.xp - from) / (next - from) * 100 + '%' })), h('p', {}, next - game.xp + ' XP to level ' + (L + 1)))),
       h('p', { class: 'muted' }, 'Buying something earns 10 XP, 15 if you needed it now, 5 if there was no rush. Emptying a list adds 25.'),
       h('h3', {}, 'Your animal'), animals(() => { render(); act($('me-pal'), 'hello', 1650); }),
       h('p', { class: 'muted' }, 'It hatches at level 3, is all grown up at level 6 and turns into a superhero at level 10.'),
       h('h3', {}, 'Outfits'), h('div', { class: 'themes' }, WEAR.map(outfit)),
-      h('h3', {}, 'Your shopping'), opts(opt('📊', 'Weekly recap', '', () => weekSheet()), opt('🖼️', 'Monthly recap', 'As a picture', () => monthSheet()), opt('🧾', 'Bought history', plural(bought.length, 'thing'), historySheet)),
-      h('h3', {}, 'Badges · ' + Object.keys(game.badges).length + ' of ' + BADGES.length), h('ul', { class: 'badges' }, BADGES.map(badge)));
+      h('h3', {}, 'Your shopping'), opts(opt('🖼️', 'Monthly recap', 'As a picture', () => monthSheet()), opt('🧾', 'Bought history', plural(bought.length, 'thing'), historySheet)));
   }
 };
 // The eight animals to choose from

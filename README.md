@@ -8,7 +8,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `styles.css`: layout, themes, dark mode, text sizes
 - `words.js`: shopping groups and the words that sort items into them
 - `parse.js`: turns "eggs x12 tomorrow at 6pm" into an item
-- `pal.js`: the animals, their basket and the street, outfits, levels and badges. The parts of the drawing have their own classes; `styles.css` moves them (`do-…` classes, played by `act()` in core.js)
+- `pal.js`: the animals, their basket and the street, outfits and levels. The parts of the drawing have their own classes; `styles.css` moves them (`do-…` classes, played by `act()` in core.js)
 - `core.js`: storage, photos, pop-ups, sounds, finishing an item
 - `pictures.js`: the emoji for each thing, by its English or Arabic name
 - `list.js`: the list, swipes, adding, and the Plan, Wishes and animal pages
@@ -27,14 +27,14 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 
 | Key in `localStorage` | Holds |
 |---|---|
-| `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` and `asked` when set. Since version 5 also `low` (no rush), `day`, `time`, `rep` (`d7`, `m1`), `back`, `nag`, `wish` and `by` (month to buy a wish). (`steps`, a checklist, was moved into `note` in version 20.) Since version 8 also `shop`, `ordered` and `due` for something ordered online: the store, the day it was ordered and the day it should come |
+| `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` when set. Since version 5 also `low` (no rush), `day`, `time`, `rep` (`d7`, `m1`), `back`, `nag` and `wish`. (`steps`, a checklist, and `by`, the month for a wish, were moved into `note` in versions 20 and 22.) Since version 22 also `got`, the day it was ticked off: it stays on the list until that day is over, then only `munchie-bought` has it Since version 8 also `shop`, `ordered` and `due` for something ordered online: the store, the day it was ordered and the day it should come |
 | `munchie-pending` | changes not saved yet |
 | `munchie-history` | what has been added before and its details, for quick add |
 | `munchie-bought` | one line for each thing ticked off |
 | `munchie-removed` | deleted items, kept for 30 days |
 | `munchie-stores` | online stores, `{ name, url, sells }` with `{q}` where the name of the thing goes and `food`, `rest` or nothing (both) for what it sells; the first is the favorite |
 | `munchie-lists` | the separate lists; `main` always exists |
-| `munchie-game`, `munchie-wear`, `munchie-animal` | points and badges, the outfit, and the animal (an emoji, the bunny when missing) |
+| `munchie-game`, `munchie-wear`, `munchie-animal` | points (and badges from before version 22, no longer shown), the outfit, and the animal (an emoji, the bunny when missing) |
 | `munchie-met` | the animals have introduced themselves |
 | `munchie-pair`, `-taken` | the code that connects Daily Joy, and which deliveries are already here |
 | `munchie-trip` | a shopping trip in progress: `{ start, list, ids }` |

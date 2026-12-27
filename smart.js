@@ -48,7 +48,7 @@ function readSmart(answer) {
     if (text(t.qty, 20) && t.qty !== '1') x.qty = text(t.qty, 20);
     if (t.price > 0 && t.price < 1e8) x.price = Math.round(t.price * 100) / 100;
     if (text(t.note, 200)) x.note = text(t.note, 200);
-    if (act === 'wish') { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(t.month)) x.by = t.month; return { act, x }; }
+    if (act === 'wish') { return { act, x: intoNote({ ...x, by: text(t.month, 7) }) }; }
     if (isDay(t.date) && t.date >= today()) x.day = t.date;
     if (isTime(t.time)) x.time = t.time;
     if (Object.hasOwn(REP, t.repeat)) x.rep = REP[t.repeat];
@@ -78,7 +78,7 @@ function smartSheet(list) {
   const DOES = { change: '✏️ Change', bought: '✅ Bought', remove: '🗑️ Take off the list', wish: '💫 Wish' };
   const row = (t) => {
     const x = t.act === 'add' ? { ...picked(), ...t.x } : t.x, name = t.old ? t.old.name : x.name;
-    const about = [DOES[t.act], x.day && '📅 ' + DayText(x.day), x.time && '🕒 ' + clockText(x.time), x.rep && '🔁 ' + repText(x.rep), x.by && 'By ' + monthText(x.by), x.price && cash(x.price), x.urgent ? '🔥 Need it now' : x.low ? '🌿 No rush' : (x.urgent === false || x.low === false) && '⭐ Normal', x.note];
+    const about = [DOES[t.act], x.day && '📅 ' + DayText(x.day), x.time && '🕒 ' + clockText(x.time), x.rep && '🔁 ' + repText(x.rep), x.price && cash(x.price), x.urgent ? '🔥 Need it now' : x.low ? '🌿 No rush' : (x.urgent === false || x.low === false) && '⭐ Normal', x.note];
     return h('div', { class: 'opt smart' }, h('i', { 'aria-hidden': 'true' }, emojiOf(t.old || x)),
       h('div', {}, h('b', { dir: 'auto' }, name + (x.qty ? ' ' + showQty(x.qty) : '')), h('small', { dir: 'auto' }, about.filter(Boolean).join(' · '))),
       btn('✕', () => { list = list.filter((y) => y !== t); if (list.length) draw(); else leave(); }, 'round', { 'aria-label': 'Leave out ' + name }));

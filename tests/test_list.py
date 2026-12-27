@@ -13,8 +13,9 @@ OLD = {
 }
 with app() as p:
     g = p.open(OLD)
-    eq(sorted(saved(g)), ['Bananas', 'Charger', 'Eggs', 'Oat milk', 'Scarf', 'Shampoo'])
-    for _, d in OLD['items'][:5]: eq(saved(g)[d['name']], d)
+    eq(sorted(saved(g)), ['Bananas', 'Charger', 'Oat milk', 'Scarf', 'Shampoo'])  # the eggs, bought days ago, are only in the bought history now
+    for _, d in OLD['items'][:5]:
+        if not d['done']: eq(saved(g)[d['name']], d)
     eq(saved(g, 'pending'), [])
     eq(saved(g, 'game')['xp'], 60)
     # the welcome comes once, asks for a name, and says the list is safe
@@ -24,7 +25,6 @@ with app() as p:
     tap(g, 'Let’s go!')
     assert 'Habiba' in g.inner_text('#says') or 'Zzz' in g.inner_text('#says')
     eq(names(g), ['Charger', 'Bananas', 'Oat milk', 'Shampoo'])
-    g.click('#fold'); eq(names(g)[-1], 'Eggs')
 
     # feeding: several at once, details, something already there, prices remembered
     feed(g, 'tea, 3 lamps, oat milk x4, some thing <b>x</b>')
@@ -38,8 +38,8 @@ with app() as p:
     eq(saved(g, 'game')['xp'], xp)
     eq(len([b for b in saved(g, 'bought') if b['name'] == 'Tea']), 1)
     # chips under the box
-    g.fill('#new', 'Rope'); g.locator('#c-day').get_by_text('Tomorrow').click(); g.locator('#c-opt [data-k=prio]').click(); g.locator('#c-opt [data-k=cat]').click(); g.press('#new', 'Enter')
-    r = saved(g)['Rope']; assert r['urgent'] and r['day'] and r['cat'] == 'food', r
+    g.fill('#new', 'Rope'); g.locator('#c-day').get_by_text('Tomorrow').click(); eq(g.locator('#extras button, #extras label').count(), 5); g.press('#new', 'Enter')
+    r = saved(g)['Rope']; assert r['day'], r
     feed(g, 'Plain'); assert 'day' not in saved(g)['Plain'], 'chips reset after use'
     # quick add
     g.locator('#quick').get_by_text('Pasta').click(); assert 'Pasta' in saved(g)
@@ -81,8 +81,6 @@ with app() as p:
     tap(g, 'Done')
     # lists
     g.click('#title'); g.locator('#sheet .opt b', has_text='Gifts').click(); eq(names(g), ['Scarf'])
-    assert g.is_visible('#ask'), 'asks about old things'
-    g.click('#ask-keep'); assert not g.is_visible('#ask')
     g.click('#title'); g.get_by_role('button', name='Rename or delete Gifts').click(); tap(g, 'Delete this list'); assert 'list' not in saved(g)['Scarf']; tap(g, 'Done')
     eq(g.inner_text('#title'), 'My list')
     # filter, clear
@@ -97,9 +95,10 @@ with app() as p:
     # emptying a list
     g = p.open({'items': []}); feed(g, 'a1, b1, c1')
     for n in ['a1', 'b1', 'c1']: row(g, n).locator('.tick').click()
-    g.wait_for_selector('#party[open]'); s = saved(g, 'game'); eq((s['cleared'], s['xp'], s['total']), (1, 55, 3)); assert 'clear1' in s['badges']
+    g.wait_for_selector('#party[open]'); s = saved(g, 'game'); eq((s['cleared'], s['xp'], s['total']), (1, 55, 3))
     while g.locator('#party[open]').count(): g.locator('#party button').last.click(); g.wait_for_timeout(350)
     g.click('[data-v=me]'); g.locator('#v-me button', has_text='Party hat').click(); eq(g.evaluate('localStorage["munchie-wear"]'), 'party')
+    assert 'adge' not in g.inner_text('#v-me') and 'Weekly' not in g.inner_text('#v-me')
     # no room to save: say so
     g.click('[data-v=list]'); g.evaluate('Storage.prototype.setItem = () => { throw 1 }; 0'); feed(g, 'zzz'); assert g.is_visible('#status')
     # an open sheet scrolls up and down only, even when something in it is too wide (as iPhone's date boxes can be)
