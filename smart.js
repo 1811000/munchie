@@ -8,10 +8,10 @@ function smartCode() { // a random code, only used to count this phone's daily t
   if (!/^[a-z0-9]{16}$/.test(store.get('code') || '')) store.set('code', [...crypto.getRandomValues(new Uint8Array(16))].map((n) => (n % 36).toString(36)).join(''));
   return store.get('code');
 }
-function smartNote(then) { // shown once, before the first use, and again when what is sent changes (2: the recording itself)
-  const choose = (on) => () => { store.set('smartnote', '2'); store.set('smart', on ? 'on' : 'off'); closeSheet(); then(); };
+function smartNote(then) { // shown once, before the first use
+  const choose = (on) => () => { store.set('smartnote', '1'); store.set('smart', on ? 'on' : 'off'); closeSheet(); then(); };
   sheet('✨ Smart add', [
-    muted('When you use the microphone, a recording of what you say goes to an AI. It knows Arabic from English by itself, and sorts what you said into separate things, amounts and days, in English. It also gets the names, amounts and days on this list, so you can say “I already got the milk”. Nothing is stored there.'),
+    muted('When you use the microphone, what you say goes to an AI that sorts it into separate things, amounts and days. It also gets the names, amounts and days on this list, so you can say “I already got the milk”. Nothing is stored there.'),
     muted('What you type never leaves your phone. You can turn this off any time in the menu.', 'margin-top:10px')],
   [btn('Turn it off', choose(false)), btn('Got it', choose(true), 'btn go')]);
 }
