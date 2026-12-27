@@ -1,9 +1,20 @@
-# Munchie
+# Basket Joy
 
-A playful shopping list app. Type anything that pops into your head and Munchie, a hungry little monster, eats it and remembers it for you.
+A playful shopping list app. Type or say anything you need, and Munchie, a hungry little monster, eats it and remembers it for you. The app was called Munchie before version 5, so the repo, the web address and the storage keys keep that name.
 
-- `index.html` is the whole app: markup, styles and script, with no build step.
-- `manifest.webmanifest`, the icons and `sw.js` give it a home screen icon and let it open offline.
+Plain HTML, CSS and JavaScript with no build step. The scripts load in this order and share one scope:
+
+- `index.html`: the markup and the version number
+- `styles.css`: layout, themes, dark mode, text sizes
+- `words.js`: shopping groups and the words that sort items into them
+- `parse.js`: turns "eggs x12 tomorrow at 6pm" into an item
+- `monster.js`: Munchie, outfits, levels and badges
+- `core.js`: storage, photos, pop-ups, sounds, finishing an item
+- `list.js`: the list, swipes, adding, and the Plan, Wishes and Munchie pages
+- `sheets.js`: every pop-up, from editing to backup
+- `start.js`: reminders, daily cards, updates, start-up
+- `cal.html`: hands a reminder to the iPhone calendar
+- `manifest.webmanifest`, the icons and `sw.js`: home screen icon and opening offline
 
 ## How it runs
 
@@ -11,31 +22,33 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 
 | Key in `localStorage` | Holds |
 |---|---|
-| `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` and `asked` when set |
+| `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` and `asked` when set. Since version 5 also `low` (no rush), `day`, `time`, `rep` (`d7`, `m1`), `back`, `nag`, `steps`, `wish` and `by` (month to buy a wish) |
 | `munchie-pending` | changes not saved yet |
 | `munchie-history` | what has been fed before and its details, for quick add |
 | `munchie-bought` | one line for each thing ticked off |
 | `munchie-removed` | deleted items, kept for 30 days |
 | `munchie-lists` | the separate lists; `main` always exists |
+| `munchie-game`, `munchie-wear` | points and badges, and the outfit |
+| `munchie-trip` | a shopping trip in progress |
+| `munchie-name`, `-theme`, `-mode`, `-text`, `-sound`, `-money` | settings |
+| `munchie-fired`, `-backed`, `-weekend` and similar | reminders and cards already shown |
 
 Photos are small JPEGs in IndexedDB (`munchie`, store `photos`). A backup file carries all of this.
 
-The same `index.html` can also run as an artifact on claude.ai, where it saves to the artifact's own database instead.
-
 ## Release
 
-Raise the number in `<meta name="version">` in `index.html`, then push to `main`. Phones that have the app open show "A new version is ready" when the online number is higher than theirs.
+1. Raise the number in `<meta name="version">` and in every `?v=` in `index.html`, and `V` in `sw.js`. All must match.
+2. Merge to `main`. Phones that have the app open show "A new version is ready" when the online number is higher than theirs.
 
 ## Test
 
 ```
 pip install playwright
 playwright install chromium
-python tests/test_on_device.py   # the hosted app
-python tests/test_useful.py      # favorites, groups, reminders, backup
-python tests/test_details.py     # quantities, prices, photos, swipes, lists, history
-python tests/test_extras.py      # recently removed, update bar, voice
-python tests/test_app.py         # the claude.ai version
+python tests/test_words.py    # understanding what is typed
+python tests/test_list.py     # list, adding, editing, swipes
+python tests/test_plan.py     # days, repeats, wishes, trips, levels
+python tests/test_moving.py   # an old saved list, backup, updates
 ```
 
 Set `CHROME=/path/to/chrome` to use an installed browser instead.
