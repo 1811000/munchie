@@ -20,6 +20,9 @@ with app() as p:
     # your own photo wins
     g.evaluate('''async () => { await photos.put('p1', 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='); patch(get('a'), { photo: 'p1' }); }''')
     g.fill('#new', 'milk'); g.wait_for_selector('#feed .peek img'); assert row(g, 'Milk').locator('.pic img').is_visible()
+    # tapping the photo or the emoji opens the item, not a big picture
+    g.fill('#new', '')
+    for n, spot in (('Milk', '.pic'), ('Zorp', '.badge')): row(g, n).locator(spot).click(); eq(g.input_value('#e-name'), n); tap(g, 'Cancel')
     g.fill('#new', 'tea'); g.wait_for_timeout(50); eq(peek.inner_text(), '🍵')
     # going shopping: the same pictures, big, straight away
     g.fill('#new', ''); g.click('#shop'); tile = lambda n: g.locator('#sheet .tile', has=g.get_by_text(n, exact=True))

@@ -3,7 +3,6 @@ const muted = (text, style = 'margin-bottom:10px') => h('p', { class: 'muted', s
 const h3 = (text) => h('h3', {}, text);
 const errLine = (text = '') => h('p', { class: 'err', role: 'status' }, text);
 const backDone = () => [btn('Back', menuSheet), btn('Done', closeSheet, 'btn go')];
-const photoSheet = (x, src) => sheet(x.name, h('img', { class: 'photo', style: 'max-height:65dvh', alt: 'Photo of ' + x.name, src }));
 function download(file) {
   const a = h('a', { href: URL.createObjectURL(file), download: file.name });
   a.click();

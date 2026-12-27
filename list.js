@@ -13,8 +13,8 @@ function makeRow(id) {
     h('button', { type: 'button', class: 'tick', onclick: withMe((x) => setDone(x, !x.done)) }, h('i', { 'aria-hidden': 'true' }, '✓')),
     h('button', { type: 'button', class: 'body', onclick: withMe(editSheet) }, h('span', { class: 'name', dir: 'auto' }), ' ', h('span', { class: 'qty' }), h('span', { class: 'info', dir: 'auto' })),
     h('a', { class: 'link', target: '_blank', rel: 'noopener noreferrer', svg: ICON.link }),
-    h('button', { type: 'button', class: 'pic', onclick: withMe((x) => photoSheet(x, q('.pic img').src)) }, h('img', { alt: '' })),
-    h('span', { class: 'badge', 'aria-hidden': 'true' })));
+    h('span', { class: 'pic', 'aria-hidden': 'true', onclick: withMe(editSheet) }, h('img', { alt: '' })), // the picture opens the item too, like its name
+    h('span', { class: 'badge', 'aria-hidden': 'true', onclick: withMe(editSheet) })));
   // Swipe left: delete. Swipe right: need it now.
   const row = q('.row');
   let start = null, dx = 0, swiped = false, began = 0;
@@ -73,7 +73,6 @@ function fillRow(li, x) {
   if (q('.link').dataset.find !== String(!!find)) { q('.link').dataset.find = !!find; q('.link').innerHTML = find ? ICON.find : ICON.link; }
   if (link || find) { q('.link').href = link || storeLink(find, x); if (!link && APPS[find.name]) q('.link').removeAttribute('target'); else q('.link').target = '_blank'; q('.link').setAttribute('aria-label', link ? 'Open the link for ' + x.name : 'Find ' + x.name + ' on ' + find.name); }
   const pic = q('.pic');
-  pic.setAttribute('aria-label', 'See the photo of ' + x.name);
   if (pic.dataset.id === (x.photo || '')) return;
   pic.dataset.id = x.photo || '';
   pic.hidden = true; q('.badge').hidden = false;
