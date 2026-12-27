@@ -1,0 +1,83 @@
+// Online shopping: opens a store already searching for a thing, and keeps track of what is ordered until it arrives.
+// {q} in an address is the thing's name. Talabat has no link that opens a search, so the name is copied to paste there.
+const KNOWN_STORES = [
+  { name: 'Amazon.eg', url: 'https://www.amazon.eg/s?k={q}' },
+  { name: 'Noon', url: 'https://www.noon.com/egypt-en/search/?q={q}' },
+  { name: 'Talabat', url: 'https://www.talabat.com/egypt' },
+  { name: 'Jumia', url: 'https://www.jumia.com.eg/catalog/?q={q}' },
+  { name: 'Google Shopping', url: 'https://www.google.com/search?udm=28&q={q}' }
+];
+const APPS = /iPhone|iPad|iPod/.test(navigator.userAgent) ? { Talabat: 'talabat://' } : {}; // opens the app itself; the address comes from Talabat's own pages, which give none for a search
+const isStore = (s) => named(s) && typeof s.url === 'string' && /^https:/.test(safeLink(s.url.replace('{q}', 'x')));
+const readStores = () => store.json('stores', (l) => Array.isArray(l) && l.every(isStore), KNOWN_STORES.slice(0, 3));
+let stores = readStores(); // the first one is the favorite
+const keepStores = () => { store.set('stores', JSON.stringify(stores)); render(); };
+const storeLink = (s, x) => APPS[s.name] || s.url.replace('{q}', encodeURIComponent(x.name));
+const comes = (x) => x.due === today() ? 'comes today' : x.due < today() ? 'should be here by now' : 'comes ' + dayText(x.due);
+const orderText = (x) => [x.shop, x.due ? comes(x) : 'on the way'].filter(Boolean).join(' · ');
+let visited = ''; // the store opened last, so the order form can guess it
+
+// Runs on the tap that opens a store; the link itself does the opening
+function openStore(s, x) {
+  visited = s.name;
+  if (!APPS[s.name] && s.url.includes('{q}')) return;
+  navigator.clipboard?.writeText(x.name).then(() => toast('“' + x.name + '” is copied. Paste it in ' + s.name + '’s search.'), () => {});
+}
+function findSheet(x) {
+  const go = (s, i) => h('a', { class: 'opt', href: storeLink(s, x), target: APPS[s.name] ? null : '_blank', rel: 'noopener noreferrer', onclick: () => openStore(s, x) },
+    h('i', { 'aria-hidden': 'true' }, i ? '🛍️' : '⭐'), h('b', { dir: 'auto' }, s.name), h('small', {}, APPS[s.name] ? 'Opens the app, name copied' : s.url.includes('{q}') ? 'Search' : 'Copies the name'));
+  sheet('Find it online', [h('p', { dir: 'auto', class: 'muted', style: 'margin-bottom:10px' }, x.name), stores.length ? opts(stores.map(go)) : muted('You have no stores yet.'), btn('Choose stores', () => storesSheet(x), 'btn solo')],
+    [btn('Close', closeSheet), btn('📦 I ordered it', () => { const y = get(x.id); if (y) orderSheet(y, visited); else closeSheet(); }, 'btn go')]);
+}
+function storesSheet(x) {
+  const err = errLine(), site = h('input', { id: 'st-new', class: 'field', dir: 'auto', maxLength: 200, autocomplete: 'off', autocapitalize: 'off', inputMode: 'url', placeholder: 'ikea.com', 'aria-label': 'Website of a store' });
+  const add = (s) => { stores = [...stores, s]; keepStores(); storesSheet(x); };
+  const typedSite = (e) => {
+    e.preventDefault();
+    const url = safeLink(site.value);
+    if (!url) { err.textContent = 'Type the store’s website, like ikea.com.'; return; }
+    const { hostname, pathname } = new URL(url), at = hostname.replace(/^www\./, '') + pathname.replace(/\/$/, ''), name = at.slice(0, 40);
+    if (stores.some((s) => keyOf(s.name) === keyOf(name))) { err.textContent = 'You already have ' + name + '.'; return; }
+    add({ name, url: 'https://www.google.com/search?q=' + encodeURIComponent('site:' + at + ' ') + '{q}' }); // works for any store: Google searches just that site
+  };
+  const missing = KNOWN_STORES.filter((k) => !stores.some((s) => s.name === k.name));
+  sheet('Your stores', [muted('Tap a store to make it your favorite.', 'margin-bottom:10px'),
+    stores.length > 0 && opts(stores.map((s, i) => h('div', { class: 'opt', style: 'padding:0 6px 0 0' },
+      opt(i ? '🛍️' : '⭐', s.name, i ? '' : 'Favorite', () => { stores = [s, ...stores.filter((y) => y !== s)]; keepStores(); storesSheet(x); }, { ariaPressed: String(!i), 'aria-label': s.name + (i ? ', make it your favorite' : ', your favorite') }),
+      btn('✕', () => { stores = stores.filter((y) => y !== s); keepStores(); storesSheet(x); }, 'round', { 'aria-label': 'Remove ' + s.name })))),
+    missing.length > 0 && [h3('Add'), h('div', { class: 'seg' }, missing.map((s) => btn('+ ' + s.name, () => add(s), '')))],
+    h3('Another store'), h('form', { class: 'with', onsubmit: typedSite }, site, h('button', { class: 'btn' }, 'Add')), err],
+  btn('Done', () => x ? findSheet(x) : closeSheet(), 'btn go'));
+}
+
+/* ---------- Orders: a thing with an `ordered` day is on the way until it is ticked off ---------- */
+function orderSheet(x, from) {
+  const near = [['', 'Not sure'], [today(), 'Today'], [addDays(today(), 1), 'Tomorrow'], [addDays(today(), 3), 'In 3 days'], [addDays(today(), 7), 'In a week']];
+  let shop = from || x.shop || stores[0]?.name || '', due = x.due || '';
+  const names = [...new Set([...stores.map((s) => s.name), shop].filter(Boolean))], box = h('div');
+  const day = h('input', { id: 'o-day', type: 'date', class: 'field', onchange: () => { due = isDay(day.value) ? day.value : ''; draw(); } });
+  const draw = () => { day.value = due; box.replaceChildren(seg(near, due, (v) => { due = v; day.value = v; })); };
+  draw();
+  sheet(x.ordered ? 'Change the order' : 'You ordered it', [h('p', { dir: 'auto', class: 'muted' }, x.name), h3('From'), seg([...names.map((n) => [n, n]), ['', 'Somewhere else']], shop, (v) => { shop = v; }), h3('When should it come?'), box, h('label', { class: 'f' }, 'Or pick the day', day)],
+    [btn('Cancel', closeSheet), btn('Save', () => {
+      const y = get(x.id);
+      closeSheet();
+      if (!y) return;
+      const z = { ...y, ordered: y.ordered || today(), shop, due, ...(y.wish && { wish: undefined, by: undefined, list: listField(current) }) };
+      toast('📦 ' + x.name + ' · ' + orderText(z), change([[y.id, data(z)]]));
+      show(y.id);
+      say('Ooh, a parcel! I’ll watch the door.', 'happy');
+    }, 'btn go')]);
+}
+const orderCard = (x, first) => { // on top of the edit sheet of something that is on the way
+  const then = (fn) => async () => { if (await first()) fn(get(x.id)); };
+  return h('div', { class: 'big', style: 'padding:14px 16px' }, h('p', { style: 'font-weight:800' }, '📦 ' + orderText(x)), muted('Ordered ' + dayText(x.ordered)),
+    h('div', { class: 'seg', style: 'margin-top:10px' }, btn('It arrived', then((y) => setDone(y, true)), '', { ariaPressed: 'true' }), btn('Change', then((y) => orderSheet(y)), ''), btn('Not ordered', then((y) => toast('Back on the list: ' + y.name, patch(y, { ordered: undefined, due: undefined }))), '')));
+};
+// "I ordered the headphones from Noon"
+function orderTold({ name, from }) {
+  let x = findTold({ name });
+  if (!x) { feed([parse(name)]); x = here().find((y) => !y.done && keyOf(y.name) === keyOf(parse(name).name)); }
+  const s = from && stores.find((y) => keyOf(y.name).startsWith(keyOf(from)));
+  if (x) orderSheet(x, s ? s.name : from ? from[0].toUpperCase() + from.slice(1, 40) : '');
+}

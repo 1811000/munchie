@@ -171,7 +171,9 @@ function parseWish(s) {
 }
 // "I bought the milk" / "remove the milk" -> which thing it is about
 function command(s) {
-  let m = s.match(/^(?:i(?:’|'|\s+ha)?(?:ve)?\s+)(?:just\s+)?(?:bought|got|picked up|ordered)\s+(?:the\s+|some\s+|my\s+)?(.+?)[.!]?$/i) || s.match(/^(?:bought|got)\s+(?:the\s+|some\s+|my\s+)?(.+?)[.!]?$/i) || s.match(/^(?:اشتريت|جبت)\s+(.+)$/);
+  let m = s.match(/^(?:i(?:’|'|\s+ha)?(?:ve)?\s+)?(?:just\s+)?ordered\s+(?:the\s+|some\s+|my\s+|an?\s+)?(.+?)(?:\s+(?:from|on|at)\s+(.+?))?[.!]?$/i) || s.match(/^طلبت\s+(.+?)(?:\s+من\s+(.+))?$/);
+  if (m) return { act: 'ordered', name: m[1], from: m[2] || '' };
+  m = s.match(/^(?:i(?:’|'|\s+ha)?(?:ve)?\s+)(?:just\s+)?(?:bought|got|picked up)\s+(?:the\s+|some\s+|my\s+)?(.+?)[.!]?$/i) || s.match(/^(?:bought|got)\s+(?:the\s+|some\s+|my\s+)?(.+?)[.!]?$/i) || s.match(/^(?:اشتريت|جبت)\s+(.+)$/);
   if (m) return { act: 'bought', name: m[1] };
   m = s.match(/^(?:remove|delete|cancel|forget)\s+(?:the\s+|my\s+)?(.+?)(?:\s+from\s+(?:my|the)\s+list)?[.!]?$/i) || s.match(/^(?:شيل|امسح|احذف)\s+(.+)$/);
   return m ? { act: 'remove', name: m[1] } : null;

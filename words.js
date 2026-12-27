@@ -3,7 +3,7 @@ const GROUPS = {
   food: { name: 'Groceries', emoji: '🥕', color: '#16a34a' },
   care: { name: 'Pharmacy', emoji: '🧴', color: '#0ea5e9' },
   home: { name: 'Home', emoji: '🏠', color: '#f97316' },
-  web: { name: 'Online orders', emoji: '📦', color: '#8b5cf6' },
+  web: { name: 'Buy online', emoji: '📦', color: '#8b5cf6' },
   other: { name: 'Everything else', emoji: '🛍️', color: '#ec4899' }
 };
 const WORDS = {

@@ -1,9 +1,9 @@
 // The four pages (List, Plan, Wishes, Munchie), the add box and the microphone.
 let view = 'list', day = '', week = weekStart(today()), filter = 'all', folded = store.get('fold') !== 'off';
-const here = () => items().filter((x) => !x.wish && listOf(x) === current && (!day || x.day === day));
+const here = () => items().filter((x) => !x.wish && listOf(x) === current && (!day || dayOf(x) === day));
 const sorting = () => store.get('sort') !== 'off';
 const byTime = (a, b) => (a.day || '9').localeCompare(b.day || '9') || (a.time || '99').localeCompare(b.time || '99') || !!a.low - !!b.low || b.at - a.at;
-const overdue = () => items().filter((x) => !x.wish && !x.done && x.day && x.day < today()).sort(byTime);
+const overdue = () => items().filter((x) => !x.wish && !x.done && !onWay(x) && x.day && x.day < today()).sort(byTime);
 
 /* ---------- One item ---------- */
 const rows = new Map();
@@ -26,7 +26,7 @@ function makeRow(id) {
     if (!x || (!dx && (Math.abs(d) < 12 || Math.abs(d) < Math.abs(e.clientY - start[1])))) return;
     if (!swiped) { swiped = true; row.setPointerCapture(e.pointerId); }
     dx = x.done ? Math.min(0, d) : d;
-    q('.swipe').textContent = dx < 0 ? (x.done ? 'Not yet' : 'Bought') : x.urgent ? 'Not urgent' : 'Need it now';
+    q('.swipe').textContent = dx < 0 ? (x.done ? 'Not yet' : onWay(x) ? 'It’s here' : 'Bought') : x.urgent ? 'Not urgent' : 'Need it now';
     row.style.transform = 'translateX(' + dx + 'px)';
     li.classList.toggle('right', dx > 0);
     li.classList.toggle('left', dx < 0);
@@ -43,7 +43,8 @@ function makeRow(id) {
   return li;
 }
 function fillRow(li, x) {
-  const now = JSON.stringify([x, day, today(), money()]);
+  const id = x.id;
+  const now = JSON.stringify([x, day, today(), money(), stores[0]]);
   if (li.dataset.was === now) return; // only what changed is drawn again
   li.dataset.was = now;
   const q = (s) => li.querySelector(s), g = GROUPS[groupOf(x)];
@@ -53,15 +54,18 @@ function fillRow(li, x) {
   q('.qty').textContent = x.qty ? showQty(x.qty) : '';
   const when = [x.day && x.day !== day && DayText(x.day), x.time && clockText(x.time)].filter(Boolean).join(' ');
   const steps = x.steps?.length && x.steps.filter((s) => s.d).length + '/' + x.steps.length + ' steps';
-  q('.info').textContent = (x.done ? [x.back && 'Back ' + dayText(x.back)] : [when, x.price && cash(cost(x)), steps, x.rep && repText(x.rep), x.low && 'No rush', x.note]).filter(Boolean).join(' · ');
+  q('.info').textContent = (x.done ? [x.back && 'Back ' + dayText(x.back)] : onWay(x) ? ['📦 ' + orderText(x), x.price && cash(cost(x)), x.note] : [when, x.price && cash(cost(x)), steps, x.rep && repText(x.rep), x.low && 'No rush', x.note]).filter(Boolean).join(' · ');
   q('.info').hidden = !q('.info').textContent;
-  q('.info').classList.toggle('late', !x.done && !!x.day && x.day < today());
-  q('.tick').setAttribute('aria-label', 'Bought ' + x.name);
+  q('.info').classList.toggle('late', !x.done && !!dayOf(x) && dayOf(x) < today());
+  q('.tick').setAttribute('aria-label', (onWay(x) ? 'It’s here: ' : 'Bought ') + x.name);
   press(q('.tick'), x.done);
   q('.badge').textContent = x.urgent && !x.done ? '🔥' : g.emoji;
-  const link = !x.done && safeLink(x.link || '');
-  q('.link').hidden = !link;
-  if (link) { q('.link').href = link; q('.link').setAttribute('aria-label', 'Open the link for ' + x.name); }
+  // An own link opens the product. Otherwise a thing you buy online gets a search in the favorite store, with the order form ready for when you come back
+  const link = !x.done && safeLink(x.link || ''), find = !link && !x.done && !onWay(x) && groupOf(x) === 'web' && stores[0];
+  q('.link').hidden = !link && !find;
+  q('.link').onclick = find ? () => { openStore(find, x); setTimeout(() => { const y = get(id); if (y && topmost() === document.body) findSheet(y); }, 400); } : null;
+  if (q('.link').dataset.find !== String(!!find)) { q('.link').dataset.find = !!find; q('.link').innerHTML = find ? ICON.find : ICON.link; }
+  if (link || find) { q('.link').href = link || storeLink(find, x); if (!link && APPS[find.name]) q('.link').removeAttribute('target'); else q('.link').target = '_blank'; q('.link').setAttribute('aria-label', link ? 'Open the link for ' + x.name : 'Find ' + x.name + ' on ' + find.name); }
   const pic = q('.pic');
   pic.setAttribute('aria-label', 'See the photo of ' + x.name);
   if (pic.dataset.id === (x.photo || '')) return;
@@ -79,17 +83,18 @@ function show(id) { // bring a row into view and flash it
 
 /* ---------- The list page ---------- */
 function render() {
-  const mine = here(), live = mine.filter((x) => !x.done), done = mine.filter((x) => x.done);
-  drawHero(mine, live, done);
+  const mine = here(), live = mine.filter((x) => !x.done && !onWay(x)), way = mine.filter(onWay).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || b.at - a.at), done = mine.filter((x) => x.done);
+  drawHero(mine, live, done, way);
   drawWeek();
 
   const present = Object.keys(GROUPS).filter((g) => live.some((x) => groupOf(x) === g));
-  if (filter === 'done' ? !done.length : filter !== 'all' && !present.includes(filter)) filter = 'all';
+  if (filter === 'done' ? !done.length : filter === 'way' ? !way.length : filter !== 'all' && !present.includes(filter)) filter = 'all';
   const shown = filter === 'all' ? live : live.filter((x) => groupOf(x) === filter); // none when only bought things show
   const urgent = shown.filter((x) => x.urgent).sort(byTime), others = shown.filter((x) => !x.urgent).sort(byTime);
   let parts = sorting() ? present.map((g) => [g, GROUPS[g].emoji + ' ' + GROUPS[g].name, others.filter((x) => groupOf(x) === g)]).filter(([, , l]) => l.length) : [];
   if (parts.length < 2) parts = others.length ? [['rest', urgent.length ? 'Can wait' : '', others]] : [];
   if (urgent.length) parts.unshift(['now', '🔥 Need now', urgent]);
+  if (way.length && (filter === 'all' || filter === 'way')) parts.push(['way', '📦 On the way', way]);
   if (done.length && (filter === 'all' || filter === 'done')) parts.push(['done', 'Bought', done]);
 
   for (const [id, li] of rows) if (!all.has(id)) { li.remove(); rows.delete(id); }
@@ -106,8 +111,8 @@ function render() {
   $('clear').hidden = !done.some((x) => !x.back) || shut;
 
   const chip = (v, text) => btn(text, () => { filter = v; render(); }, 'chip', { ariaPressed: String(filter === v) });
-  $('filters').hidden = present.length + !!done.length < 2;
-  $('filters').replaceChildren(chip('all', 'All ' + live.length), ...present.map((g) => chip(g, GROUPS[g].emoji + ' ' + GROUPS[g].name + ' ' + live.filter((x) => groupOf(x) === g).length)), ...(done.length ? [chip('done', '✅ Bought ' + done.length)] : []));
+  $('filters').hidden = present.length + !!done.length + !!way.length < 2;
+  $('filters').replaceChildren(chip('all', 'All ' + live.length), ...present.map((g) => chip(g, GROUPS[g].emoji + ' ' + GROUPS[g].name + ' ' + live.filter((x) => groupOf(x) === g).length)), ...(way.length ? [chip('way', '📦 On the way ' + way.length)] : []), ...(done.length ? [chip('done', '✅ Bought ' + done.length)] : []));
 
   $('empty').hidden = mine.length > 0;
   if (!mine.length) $('empty').replaceChildren(h('b', {}, day ? 'Nothing planned' : 'My tummy is empty'), h('p', {}, day ? 'Anything you add now is planned for ' + dayText(day) + '.' : 'Next time something pops into your head, feed it to me.'));
@@ -120,14 +125,14 @@ function render() {
   quick();
   chips();
   if (view !== 'list') PAGES[view]();
-  const due = items().filter((x) => !x.wish && !x.done && x.day && x.day <= today()).length; // the number on the app's icon
+  const due = items().filter((x) => !x.wish && !x.done && !onWay(x) && x.day && x.day <= today()).length; // the number on the app's icon
   (due ? navigator.setAppBadge?.(due) : navigator.clearAppBadge?.())?.catch(() => {});
 }
-function drawHero(mine, live, done) {
+function drawHero(mine, live, done, way) {
   const share = mine.length ? done.length / mine.length * 100 : 0, level = levelOf(game.xp), total = sum(live, cost), look = wear();
   $('title').textContent = day ? DayText(day) : listName();
   $('title').setAttribute('aria-label', day ? DayText(day) + ', back to any day' : listName() + ', choose a list');
-  $('sub').textContent = [live.length ? live.length + ' to get' : mine.length ? 'All bought!' : 'Nothing here yet', total && 'about ' + cash(total), day && lists.length > 1 && listName()].filter(Boolean).join(' · ');
+  $('sub').textContent = [live.length ? live.length + ' to get' : way.length ? '' : mine.length ? 'All bought!' : 'Nothing here yet', way.length && way.length + ' on the way', total && 'about ' + cash(total), day && lists.length > 1 && listName()].filter(Boolean).join(' · ');
   $('ring').style.strokeDasharray = share + ' 100';
   $('ring').style.opacity = share ? 1 : 0;
   if ($('pet').dataset.wear !== look) { $('pet').dataset.wear = look; $('pet').innerHTML = $('bar-pet').innerHTML = monster(look); }
@@ -135,7 +140,7 @@ function drawHero(mine, live, done) {
   $('level').textContent = 'Lv ' + level + ' · ' + titleOf(level);
 }
 function drawWeek() {
-  const keys = Array.from({ length: 7 }, (_, i) => addDays(week, i)), busy = new Set(items().filter((x) => !x.wish && !x.done && listOf(x) === current).map((x) => x.day));
+  const keys = Array.from({ length: 7 }, (_, i) => addDays(week, i)), busy = new Set(items().filter((x) => !x.wish && !x.done && listOf(x) === current).map(dayOf));
   $('month').textContent = monthText(keys[3]);
   press($('any'), !day);
   if (document.activeElement !== $('jump')) $('jump').value = day || today();
@@ -202,6 +207,7 @@ $('feed').onsubmit = $('sticky').onsubmit = (e) => {
   const list = split($('new').value);
   if (!list.length) { say('That was just air. Type something!'); e.target.querySelector('input').focus(); return; }
   const told = list.length === 1 && command(list[0]);
+  if (told?.act === 'ordered') { typed(''); orderTold(told); return; }
   if (told) { // "I bought the milk" ticks it off, when milk is there
     const x = findTold(told);
     if (x) { typed(''); told.act === 'bought' ? setDone(x, true) : discard(x); return; }
@@ -219,6 +225,7 @@ function feed(list) {
     const { name: said, ...details } = x, key = keyOf(said), old = past.get(key) || {}, name = said === key && old.name || said, twin = near.find((y) => keyOf(y.name) === key);
     if (twin && !twin.done) { // already there: only what was said about it changes
       known.push(twin);
+      if (onWay(twin)) continue; // never ordered twice by accident
       if (Object.keys(details).length) { Object.assign(twin, details); changes.set(twin.id, data(twin)); }
       continue;
     }
@@ -235,7 +242,8 @@ function feed(list) {
   if (changes.size) change([...changes]); else render();
   go('list');
   show(first.id);
-  if (!added.length) say(changes.size ? 'Already in my tummy. Updated!' : known.length > 1 ? 'All of that is already in my tummy!' : 'Already in my tummy!');
+  if (!added.length && onWay(first)) say('Already ordered! ' + orderText(first) + '.');
+  else if (!added.length) say(changes.size ? 'Already in my tummy. Updated!' : known.length > 1 ? 'All of that is already in my tummy!' : 'Already in my tummy!');
   else if (added.length > 1) munch(added.length + ' things', 'Yum! ' + added.length + ' things at once.' + (known.length ? ' The rest I had.' : ''));
   else munch(first.name, first.day ? 'Gulp! For ' + dayText(first.day) + (first.time ? ' at ' + clockText(first.time) : '') + '.' : first.rep ? 'Gulp! ' + repText(first.rep) + ', got it.' : '');
 }
@@ -310,6 +318,8 @@ for (const mic of mics) {
       if (heard) {
         const box = $('new').value;
         say('Let me think…');
+        const parts = split(spoken(tidy(heard))), told = parts.length === 1 && command(parts[0]);
+        if (told?.act === 'ordered') { typed(before); rest(); orderTold(told); return; }
         let list = await askSmart(tidy(heard));
         if (ears || $('new').value !== box || topmost() !== document.body) return; // added, changed or spoken again in the meantime
         if (!list?.length) list = readPlain(tidy(heard));
@@ -331,16 +341,18 @@ const big = (n, text, lines = [], more) => h('div', { class: 'big' }, more, h('b
 const moveTo = (list, k, text) => toast(text, change(list.map((x) => [x.id, data({ ...x, day: k })])));
 const PAGES = {
   plan() {
-    const now = today(), late = overdue(), open = items().filter((x) => !x.wish && !x.done && x.day >= now).sort(byTime), days = new Map();
+    const now = today(), late = overdue(), open = items().filter((x) => !x.wish && !x.done && !onWay(x) && x.day >= now).sort(byTime), way = items().filter((x) => !x.wish && onWay(x)), odd = way.filter((x) => !x.due || x.due < now), days = new Map();
     const put = (k, el) => days.set(k, [...(days.get(k) || []), el]);
     for (const x of open) put(x.day, mini(x, [x.time && clockText(x.time), x.rep && repText(x.rep)].filter(Boolean).join(' · ')));
+    for (const x of way) if (x.due >= now) put(x.due, mini(x, '📦 ' + (x.shop || 'Arrives')));
     for (const x of items()) if (x.done && x.back) put(x.back, mini(x, '🔁 Comes back'));
     const due = open.filter((x) => x.day === now);
     $('v-plan').replaceChildren(...real([h('h2', {}, 'Plan'), h('p', { class: 'muted' }, 'What to buy when, and what comes back by itself.'),
       late.length > 0 && [h('h3', {}, 'From earlier days'), opts(late.map((x) => mini(x, DayText(x.day)))), btn('Bring them all to today', () => bring(late), 'btn solo')],
       [...days].sort(([a], [b]) => a.localeCompare(b)).map(([k, l]) => [h('h3', {}, btn(DayText(k) + '  ›', () => { go('list'); goDay(k); }, '')), opts(l)]),
+      odd.length > 0 && [h('h3', {}, '📦 Orders on the way'), opts(odd.map((x) => mini(x, orderText(x))))],
       due.length > 0 && btn('Move today’s things to tomorrow', () => moveTo(due, addDays(now, 1), 'Moved ' + plural(due.length, 'thing') + ' to tomorrow'), 'btn solo'),
-      !days.size && !late.length && h('div', { style: 'margin-top:16px' }, big('🗓️', 'Nothing planned yet. Try “eggs tomorrow” or “coffee every 2 weeks”.'))]));
+      !days.size && !late.length && !odd.length && h('div', { style: 'margin-top:16px' }, big('🗓️', 'Nothing planned yet. Try “eggs tomorrow” or “coffee every 2 weeks”.'))]));
   },
   wish() {
     const list = items().filter((x) => x.wish && !x.done).sort((a, b) => (a.by || '9').localeCompare(b.by || '9') || b.at - a.at), granted = bought.filter((b) => b.wish).reverse(), total = sum(list, cost);

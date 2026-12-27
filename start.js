@@ -5,7 +5,7 @@ const rang = new Map(Object.entries(store.json('fired', isObj, {}))); // item id
 function checkAlarms() {
   if (store.get('alarm') === 'off' || $('alarm').open || $('party').open) return;
   const now = Date.now();
-  const x = items().filter((y) => !y.done && !y.wish && y.day && y.time).find((y) => {
+  const x = items().filter((y) => !y.done && !y.wish && !onWay(y) && y.day && y.time).find((y) => {
     const at = fromKey(y.day), [d, t, last] = (rang.get(y.id) || '').split('|');
     at.setHours(...y.time.split(':'));
     if (now < at || now - at > 12 * 36e5) return false;
@@ -28,7 +28,7 @@ function checkAlarms() {
 /* ---------- Cards that open by themselves: one at a time, never over something else ---------- */
 function prompts() {
   if (document.hidden || topmost() !== document.body || document.activeElement?.matches('input,textarea,select') || tripNow()) return;
-  const now = today(), d = new Date(), clock = pad(d.getHours()) + ':' + pad(d.getMinutes()), live = items().filter((x) => !x.wish && !x.done);
+  const now = today(), d = new Date(), clock = pad(d.getHours()) + ':' + pad(d.getMinutes()), live = items().filter((x) => !x.wish && !x.done && !onWay(x));
   const once = (k, v = now) => store.get(k) !== v && store.set(k, v), due = (k) => store.get(k) && clock >= store.get(k);
   if (due('brief') && d.getHours() < 17 && once('briefed') && briefCard(live)) return;
   if (due('wrap') && once('wrapped') && wrapCard(live)) return;
@@ -39,9 +39,9 @@ function prompts() {
     sheet('Save a backup?', muted('It’s Sunday, and your list lives only on this phone. A backup takes two taps.'), [btn('Not today', closeSheet), btn('Back up', exportSheet, 'btn go')]);
 }
 function briefCard(live) {
-  const now = today(), due = live.filter((x) => x.day === now).sort(byTime), late = overdue(), wishes = items().filter((x) => x.wish && !x.done), soon = wishes.filter((x) => x.by === now.slice(0, 7)), idea = !soon.length && wishes.length && Math.random() < .5 && pick(wishes);
-  if (!due.length && !late.length && !soon.length) return false;
-  sheet((new Date().getHours() < 12 ? 'Good morning' : 'Hello') + (myName() ? ', ' + myName() : ''), [big(due.length, due.length === 1 ? 'thing to buy today' : 'things to buy today', [late.length && plural(late.length, 'thing') + ' left from earlier days', soon.length && '💫 ' + plural(soon.length, 'wish', 'wishes') + ' for this month', idea && '💫 From your wishes: ' + idea.name + '?']),
+  const now = today(), due = live.filter((x) => x.day === now).sort(byTime), late = overdue(), parcels = items().filter((x) => onWay(x) && x.due === now).length, wishes = items().filter((x) => x.wish && !x.done), soon = wishes.filter((x) => x.by === now.slice(0, 7)), idea = !soon.length && wishes.length && Math.random() < .5 && pick(wishes);
+  if (!due.length && !late.length && !soon.length && !parcels) return false;
+  sheet((new Date().getHours() < 12 ? 'Good morning' : 'Hello') + (myName() ? ', ' + myName() : ''), [big(due.length, due.length === 1 ? 'thing to buy today' : 'things to buy today', [parcels && '📦 ' + plural(parcels, 'order') + ' should arrive today', late.length && plural(late.length, 'thing') + ' left from earlier days', soon.length && '💫 ' + plural(soon.length, 'wish', 'wishes') + ' for this month', idea && '💫 From your wishes: ' + idea.name + '?']),
     due.length > 0 && h('div', { style: 'margin-top:12px' }, opts(due.slice(0, 6).map((x) => mini(x, x.time && clockText(x.time)))))], [late.length ? btn('Leftovers to today', () => bring(late)) : '', btn('Let’s go!', closeSheet, 'btn go')].filter(Boolean));
   return true;
 }
@@ -138,6 +138,6 @@ lookForUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); lookForUpdate(); setTimeout(prompts, 600); } });
 // The app is open twice (two browser tabs): what the other one saved is read again, so neither writes over it
 addEventListener('storage', (e) => {
-  const read = { items: () => all = readItems(), history: () => past = readPast(), bought: () => bought = readBought(), removed: () => removed = readRemoved(), lists: () => lists = readLists(), game: () => game = cleanGame(store.json('game', isObj, game)) }[e.key?.replace('munchie-', '')];
+  const read = { items: () => all = readItems(), history: () => past = readPast(), bought: () => bought = readBought(), removed: () => removed = readRemoved(), lists: () => lists = readLists(), stores: () => stores = readStores(), game: () => game = cleanGame(store.json('game', isObj, game)) }[e.key?.replace('munchie-', '')];
   if (read) { read(); render(); }
 });
