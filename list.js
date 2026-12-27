@@ -1,6 +1,6 @@
 // The four pages (List, Plan, Wishes, and your animal), the add box and the microphone.
-let view = 'list', day = '', week = weekStart(today()), filter = 'all', folded = store.get('fold') !== 'off';
-const here = () => items().filter((x) => !x.wish && listOf(x) === current && (!day || dayOf(x) === day));
+let view = 'list', filter = 'all', folded = store.get('fold') !== 'off';
+const here = () => items().filter((x) => !x.wish && listOf(x) === current);
 const sorting = () => store.get('sort') !== 'off';
 const byTime = (a, b) => (a.day || '9').localeCompare(b.day || '9') || (a.time || '99').localeCompare(b.time || '99') || !!a.low - !!b.low || b.at - a.at;
 const overdue = () => items().filter((x) => !x.wish && !x.done && !onWay(x) && x.day && x.day < today()).sort(byTime);
@@ -50,7 +50,7 @@ function makeRow(id) {
 }
 function fillRow(li, x) {
   const id = x.id;
-  const now = JSON.stringify([x, day, today(), money(), storesFor(x)[0]]);
+  const now = JSON.stringify([x, today(), money(), storesFor(x)[0]]);
   if (li.dataset.was === now) return; // only what changed is drawn again
   li.dataset.was = now;
   const q = (s) => li.querySelector(s), g = GROUPS[groupOf(x)];
@@ -58,7 +58,7 @@ function fillRow(li, x) {
   li.style.setProperty('--c', g.color);
   q('.name').textContent = x.name;
   q('.qty').textContent = x.qty ? showQty(x.qty) : '';
-  const when = [x.day && x.day !== day && DayText(x.day), x.time && clockText(x.time)].filter(Boolean).join(' ');
+  const when = [x.day && DayText(x.day), x.time && clockText(x.time)].filter(Boolean).join(' ');
   q('.info').textContent = (x.done ? [x.back && 'Back ' + dayText(x.back)] : onWay(x) ? ['📦 ' + orderText(x), x.price && cash(cost(x)), x.note] : [when, x.price && cash(cost(x)), x.rep && repText(x.rep), x.low && 'No rush', x.note]).filter(Boolean).join(' · ');
   q('.info').hidden = !q('.info').textContent;
   q('.info').classList.toggle('late', !x.done && !!dayOf(x) && dayOf(x) < today());
@@ -94,7 +94,6 @@ function show(id, wait) { // bring a row into view and flash it; wait: after the
 function render() {
   const mine = here(), live = mine.filter((x) => !x.done && !onWay(x)), way = mine.filter(onWay).sort((a, b) => (a.due || '9').localeCompare(b.due || '9') || b.at - a.at), done = mine.filter((x) => x.done);
   drawHero(mine, live, done, way);
-  drawWeek();
 
   const present = Object.keys(GROUPS).filter((g) => live.some((x) => groupOf(x) === g));
   if (filter === 'done' ? !done.length : filter === 'way' ? !way.length : filter !== 'all' && !present.includes(filter)) filter = 'all';
@@ -124,7 +123,7 @@ function render() {
   $('filters').replaceChildren(chip('all', 'All ' + live.length), ...present.map((g) => chip(g, GROUPS[g].emoji + ' ' + GROUPS[g].name + ' ' + live.filter((x) => groupOf(x) === g).length)), ...(way.length ? [chip('way', '📦 On the way ' + way.length)] : []), ...(done.length ? [chip('done', '✅ Bought ' + done.length)] : []));
 
   $('empty').hidden = mine.length > 0;
-  if (!mine.length) $('empty').replaceChildren(h('b', {}, day ? 'Nothing planned' : 'My basket is empty'), h('p', {}, day ? 'Anything you add now is planned for ' + dayText(day) + '.' : 'Next time something pops into your head, drop it in here.'));
+  if (!mine.length) $('empty').replaceChildren(h('b', {}, 'My basket is empty'), h('p', {}, 'Next time something pops into your head, drop it in here.'));
   const late = overdue().length, trip = tripNow();
   $('late').hidden = !late;
   $('late').replaceChildren(h('span', {}, plural(late, 'thing') + ' left from earlier days'), h('b', {}, 'Review'));
@@ -149,31 +148,16 @@ function drawPet() {
 }
 function drawHero(mine, live, done, way) {
   const share = mine.length ? done.length / mine.length * 100 : 0, level = levelOf(game.xp), total = sum(live, cost);
-  $('title').textContent = day ? DayText(day) : listName();
-  $('title').setAttribute('aria-label', day ? DayText(day) + ', back to any day' : listName() + ', choose a list');
-  $('sub').textContent = [live.length ? live.length + ' to get' : way.length ? '' : mine.length ? 'All bought!' : 'Nothing here yet', way.length && way.length + ' on the way', total && 'about ' + cash(total), day && lists.length > 1 && listName()].filter(Boolean).join(' · ');
+  $('title').textContent = listName();
+  $('title').setAttribute('aria-label', listName() + ', choose a list');
+  $('sub').textContent = [live.length ? live.length + ' to get' : way.length ? '' : mine.length ? 'All bought!' : 'Nothing here yet', way.length && way.length + ' on the way', total && 'about ' + cash(total)].filter(Boolean).join(' · ');
   $('ring').style.strokeDasharray = share + ' 100';
   $('ring').style.opacity = share ? 1 : 0;
   drawPet();
   $('pet').style.setProperty('--grow', .8 + .02 * Math.min(level, 10));
   $('level').textContent = 'Lv ' + level + ' · ' + titleOf(level);
 }
-function drawWeek() {
-  const keys = Array.from({ length: 7 }, (_, i) => addDays(week, i)), busy = new Set(items().filter((x) => !x.wish && !x.done && listOf(x) === current).map(dayOf));
-  $('month').textContent = monthText(keys[3]);
-  press($('any'), !day);
-  if (document.activeElement !== $('jump')) $('jump').value = day || today();
-  const active = document.activeElement?.dataset?.day;
-  $('days').replaceChildren(...keys.map((k) => h('button', { type: 'button', class: 'day' + (k === today() ? ' now' : ''), 'data-day': k, ariaPressed: String(k === day), 'aria-label': dateText(k, { weekday: 'long', day: 'numeric', month: 'long' }) + (busy.has(k) ? ', has shopping' : ''), onclick: () => goDay(k === day ? '' : k) },
-    dateText(k, { weekday: 'short' }).slice(0, 3), h('b', {}, String(fromKey(k).getDate())), busy.has(k) && h('i'))));
-  if (active) $('days').querySelector('[data-day="' + active + '"]')?.focus({ preventScroll: true });
-}
-function goDay(k) { day = k; filter = 'all'; if (k) week = weekStart(k); render(); }
-$('any').onclick = () => goDay('');
-$('prev').onclick = () => { week = addDays(week, -7); render(); };
-$('next').onclick = () => { week = addDays(week, 7); render(); };
-$('jump').onchange = () => { if (isDay($('jump').value)) goDay($('jump').value); };
-$('title').onclick = () => day ? goDay('') : listsSheet();
+$('title').onclick = () => listsSheet();
 $('clear').onclick = () => {
   const done = here().filter((x) => x.done && !x.back);
   toast('Cleared ' + plural(done.length, 'item'), change(done.map((x) => [x.id, null])));
@@ -222,7 +206,7 @@ for (const f of fields) {
   };
 }
 const picked = () => {
-  const x = {}, on = more.day || day || (more.time && today());
+  const x = {}, on = more.day || (more.time && today());
   if (more.cat) x.cat = more.cat;
   if (more.prio) x[more.prio] = true;
   if (more.rep) x.rep = more.rep;
@@ -267,7 +251,6 @@ function feed(list) {
   const first = added[0] || known[0];
   more = { ...PLAIN };
   filter = 'all';
-  if (day && first.day !== day) day = ''; // it went to another day, so show where it is
   if (changes.size) change([...changes]); else render();
   go('list');
   show(first.id, !calm.matches && added.length && seen($('stage').getBoundingClientRect()) ? 1000 : 0);
@@ -378,7 +361,7 @@ const PAGES = {
     const due = open.filter((x) => x.day === now);
     $('v-plan').replaceChildren(...real([h('h2', {}, 'Plan'), h('p', { class: 'muted' }, 'What to buy when, and what comes back by itself.'),
       late.length > 0 && [h('h3', {}, 'From earlier days'), opts(late.map((x) => mini(x, DayText(x.day)))), btn('Bring them all to today', () => bring(late), 'btn solo')],
-      [...days].sort(([a], [b]) => a.localeCompare(b)).map(([k, l]) => [h('h3', {}, btn(DayText(k) + '  ›', () => { go('list'); goDay(k); }, '')), opts(l)]),
+      [...days].sort(([a], [b]) => a.localeCompare(b)).map(([k, l]) => [h('h3', {}, DayText(k)), opts(l)]),
       odd.length > 0 && [h('h3', {}, '📦 Orders on the way'), opts(odd.map((x) => mini(x, orderText(x))))],
       due.length > 0 && btn('Move today’s things to tomorrow', () => moveTo(due, addDays(now, 1), 'Moved ' + plural(due.length, 'thing') + ' to tomorrow'), 'btn solo'),
       !days.size && !late.length && !odd.length && h('div', { style: 'margin-top:16px' }, big('🗓️', 'Nothing planned yet. Try “eggs tomorrow” or “coffee every 2 weeks”.'))]));
@@ -430,6 +413,6 @@ function go(v) {
   render();
 }
 for (const b of $('bar').querySelectorAll('[data-v]')) b.onclick = () => {
-  if (b.dataset.v === 'list' && view === 'list') { goDay(''); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); } else go(b.dataset.v);
+  if (b.dataset.v === 'list' && view === 'list') { filter = 'all'; render(); scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); } else go(b.dataset.v);
 };
 $('stage').onclick = () => go('me');

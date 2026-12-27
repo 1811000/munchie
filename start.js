@@ -142,7 +142,6 @@ function tick() {
   if (document.hidden) return;
   if (seenDay !== today()) { // midnight went by
     seenDay = today();
-    if (!day) week = weekStart(seenDay);
     if (!wake()) render();
     rest();
   }

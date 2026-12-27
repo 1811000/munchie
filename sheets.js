@@ -325,7 +325,7 @@ function searchSheet() {
   sheet('Search', [input, out], backDone());
   input.focus();
 }
-function useList(id) { current = id; store.set('current', id); day = ''; closeSheet(); go('list'); }
+function useList(id) { current = id; store.set('current', id); closeSheet(); go('list'); }
 function listsSheet() {
   const live = items().filter((x) => !x.done && !x.wish), err = errLine(), name = h('input', { id: 'l-new', class: 'field', dir: 'auto', maxLength: 30, autocomplete: 'off', placeholder: 'New list, like Gifts', 'aria-label': 'New list name' });
   const add = (e) => {
