@@ -34,7 +34,7 @@ function pairSheet() {
       [btn('Not now', menuSheet), btn('Connect', () => { store.set('pair', newPair()); pairSheet(); }, 'btn go')]);
     return;
   }
-  const show = h('p', { class: 'big', style: 'padding:16px;font-weight:800;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all' }, 'BJ1.' + code);
+  const show = h('p', { class: 'big', style: 'padding:16px;font-weight:800;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;-webkit-touch-callout:default' }, 'BJ1.' + code);
   sheet('Connect Daily Joy', [muted('Copy this code, then paste it in Daily Joy once. Keep it to yourself: whoever has it can add to your list.'), show,
     btn('📋 Copy the code', () => copy('BJ1.' + code, 'Copied. Paste it in Daily Joy.'), 'btn solo'),
     btn('Disconnect', () => { store.set('pair', null); menuSheet(); toast('Daily Joy is disconnected', () => store.set('pair', code)); }, 'btn solo')], btn('Done', closeSheet, 'btn go'));

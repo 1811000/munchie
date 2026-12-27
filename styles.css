@@ -22,6 +22,8 @@
 [data-text=s] { --k:.92 } [data-text=l] { --k:1.13 } [data-text=xl] { --k:1.27 }
 
 * { box-sizing:border-box; min-width:0; -webkit-tap-highlight-color:transparent }
+/* Pressing and holding selects nothing and opens no menu, like in any other app; only the typing boxes keep it (moving the cursor, pasting) */
+* { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none } input, textarea { -webkit-user-select:text; user-select:text; -webkit-touch-callout:default } img, a { -webkit-user-drag:none }
 [hidden] { display:none!important }
 html { scrollbar-width:none }
 html { overscroll-behavior:none } body { margin:0; min-height:100dvh; background:var(--bg); color:var(--text); font:600 calc(16px*var(--k))/1.35 ui-rounded,"SF Pro Rounded",Nunito,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; overscroll-behavior:none; overflow-x:clip }
@@ -133,7 +135,7 @@ main { padding:0 14px; display:flex; flex-direction:column; gap:10px; margin-top
 .head { padding:8px 4px 0; font-size:calc(14.5px*var(--k)); font-weight:800; color:var(--sub) } .head button { width:100%; min-height:36px; text-align:start }
 .item { position:relative; border-radius:18px; overflow:hidden; box-shadow:var(--shadow); background:var(--card) }
 .swipe { position:absolute; inset:0; display:flex; align-items:center; padding:0 18px; font-weight:800; color:#fff; visibility:hidden } .right .swipe { visibility:visible; background:#A8500A } .left .swipe { visibility:visible; background:#C0261C; justify-content:flex-end }
-.row { position:relative; display:flex; align-items:center; gap:4px; padding:6px 12px 6px 4px; background:var(--card); touch-action:pan-y; user-select:none; -webkit-user-select:none }
+.row { position:relative; display:flex; align-items:center; gap:4px; padding:6px 12px 6px 4px; background:var(--card); touch-action:pan-y; }
 .new .row { animation:new 1.5s } @keyframes new { 0%,60% { background:var(--soft) } }
 .tick { flex:none; width:48px; height:48px; display:grid; place-items:center } .tick i { width:29px; height:29px; border-radius:50%; border:2.5px solid color-mix(in srgb,var(--c) 70%,var(--card)); background:color-mix(in srgb,var(--c) 10%,transparent); display:grid; place-items:center; font-style:normal; font-size:16px; font-weight:900; color:transparent }
 .done .tick i { background:var(--ok); border-color:var(--ok); color:var(--card) }
