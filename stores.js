@@ -7,11 +7,12 @@ const KNOWN_STORES = [
   { name: 'Jumia', url: 'https://www.jumia.com.eg/catalog/?q={q}' },
   { name: 'Google Shopping', url: 'https://www.google.com/search?udm=28&q={q}' }
 ];
+const APPS = /iPhone|iPad|iPod/.test(navigator.userAgent) ? { Talabat: 'talabat://' } : {}; // opens the app itself; the address comes from Talabat's own pages, which give none for a search
 const isStore = (s) => named(s) && typeof s.url === 'string' && /^https:/.test(safeLink(s.url.replace('{q}', 'x')));
 const readStores = () => store.json('stores', (l) => Array.isArray(l) && l.every(isStore), KNOWN_STORES.slice(0, 3));
 let stores = readStores(); // the first one is the favorite
 const keepStores = () => { store.set('stores', JSON.stringify(stores)); render(); };
-const storeLink = (s, x) => s.url.replace('{q}', encodeURIComponent(x.name));
+const storeLink = (s, x) => APPS[s.name] || s.url.replace('{q}', encodeURIComponent(x.name));
 const comes = (x) => x.due === today() ? 'comes today' : x.due < today() ? 'should be here by now' : 'comes ' + dayText(x.due);
 const orderText = (x) => [x.shop, x.due ? comes(x) : 'on the way'].filter(Boolean).join(' · ');
 let visited = ''; // the store opened last, so the order form can guess it
@@ -19,12 +20,12 @@ let visited = ''; // the store opened last, so the order form can guess it
 // Runs on the tap that opens a store; the link itself does the opening
 function openStore(s, x) {
   visited = s.name;
-  if (s.url.includes('{q}')) return;
+  if (!APPS[s.name] && s.url.includes('{q}')) return;
   navigator.clipboard?.writeText(x.name).then(() => toast('“' + x.name + '” is copied. Paste it in ' + s.name + '’s search.'), () => {});
 }
 function findSheet(x) {
-  const go = (s, i) => h('a', { class: 'opt', href: storeLink(s, x), target: '_blank', rel: 'noopener noreferrer', onclick: () => openStore(s, x) },
-    h('i', { 'aria-hidden': 'true' }, i ? '🛍️' : '⭐'), h('b', { dir: 'auto' }, s.name), h('small', {}, s.url.includes('{q}') ? 'Search' : 'Copies the name'));
+  const go = (s, i) => h('a', { class: 'opt', href: storeLink(s, x), target: APPS[s.name] ? null : '_blank', rel: 'noopener noreferrer', onclick: () => openStore(s, x) },
+    h('i', { 'aria-hidden': 'true' }, i ? '🛍️' : '⭐'), h('b', { dir: 'auto' }, s.name), h('small', {}, APPS[s.name] ? 'Opens the app, name copied' : s.url.includes('{q}') ? 'Search' : 'Copies the name'));
   sheet('Find it online', [h('p', { dir: 'auto', class: 'muted', style: 'margin-bottom:10px' }, x.name), stores.length ? opts(stores.map(go)) : muted('You have no stores yet.'), btn('Choose stores', () => storesSheet(x), 'btn solo')],
     [btn('Close', closeSheet), btn('📦 I ordered it', () => { const y = get(x.id); if (y) orderSheet(y, visited); else closeSheet(); }, 'btn go')]);
 }

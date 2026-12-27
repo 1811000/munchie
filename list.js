@@ -65,7 +65,7 @@ function fillRow(li, x) {
   q('.link').hidden = !link && !find;
   q('.link').onclick = find ? () => { openStore(find, x); setTimeout(() => { const y = get(id); if (y && topmost() === document.body) findSheet(y); }, 400); } : null;
   if (q('.link').dataset.find !== String(!!find)) { q('.link').dataset.find = !!find; q('.link').innerHTML = find ? ICON.find : ICON.link; }
-  if (link || find) { q('.link').href = link || storeLink(find, x); q('.link').setAttribute('aria-label', link ? 'Open the link for ' + x.name : 'Find ' + x.name + ' on ' + find.name); }
+  if (link || find) { q('.link').href = link || storeLink(find, x); if (!link && APPS[find.name]) q('.link').removeAttribute('target'); else q('.link').target = '_blank'; q('.link').setAttribute('aria-label', link ? 'Open the link for ' + x.name : 'Find ' + x.name + ' on ' + find.name); }
   const pic = q('.pic');
   pic.setAttribute('aria-label', 'See the photo of ' + x.name);
   if (pic.dataset.id === (x.photo || '')) return;

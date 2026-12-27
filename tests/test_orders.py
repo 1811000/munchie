@@ -61,5 +61,9 @@ with app() as p:
     g = p.open({'items': [item('w', 'Camera', wish=True)], 'stores': '[{"name":"x","url":"javascript:alert(1)"}]'}, at=AT)
     eq(g.evaluate('stores.length'), 3)
     g.evaluate('orderSheet(get("w"))'); tap(g, 'Save'); x = saved(g)['Camera']; assert x['ordered'] and not x.get('wish'), x
+    # on an iPhone, Talabat opens its app in place, with the name copied
+    g = p.open({'items': [item('a', 'Rice', cat='web')], 'stores': [{'name': 'Talabat', 'url': 'https://www.talabat.com/egypt'}]}, at=AT, permissions=['clipboard-read', 'clipboard-write'], user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
+    link = row(g, 'Rice').locator('.link'); eq((link.get_attribute('href'), link.get_attribute('target')), ('talabat://', None)); link.click(); g.clock.run_for(600)
+    eq(g.evaluate('navigator.clipboard.readText()'), 'Rice'); a = g.locator('#sheet a.opt').first; eq((a.get_attribute('href'), a.get_attribute('target')), ('talabat://', None))
     eq(p.errors, [])
 print('orders ok')
