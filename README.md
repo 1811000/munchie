@@ -39,7 +39,7 @@ Photos are small JPEGs in IndexedDB (`munchie`, store `photos`). A backup file c
 
 ## Smart add
 
-The microphone can use an AI to understand whole sentences. It runs on the same Cloudflare Worker as Daily Joy, at `/shop`; the code and set-up steps are in https://github.com/1811000/daily-joy/tree/main/push-server. No key belongs in this repo. The Worker gets the spoken sentence, the time, and the names, amounts and days of up to 60 open items, and stores only a daily counter. Without it, the words stay in the add box and `parse.js` reads them. Typed text never leaves the phone.
+The microphone can use an AI to understand whole sentences. It runs on the same Cloudflare Worker as Daily Joy, at `/shop`; the code and set-up steps are in https://github.com/1811000/daily-joy/tree/main/push-server. No key belongs in this repo. The Worker gets the spoken sentence, the time, and the names, amounts and days of up to 60 open items, and stores only a daily counter. Without it, `parse.js` reads the words. Either way, when the person stops talking the app shows what it understood, and saves it after one tap. Typed text never leaves the phone.
 
 ## Release
 

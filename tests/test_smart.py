@@ -36,22 +36,31 @@ with app() as p:
     assert set(a['open'][0]) <= {'id', 'name', 'qty', 'date'}, 'notes stay on the phone'
     eq(g.locator('.smart').count(), 7); eq(len(saved(g)), 3)
     g.get_by_role('button', name='Leave out Drop me').click(); tap(g, 'Do it')
-    s = saved(g); t = s['Tomatoes']
+    s = saved(g); t = s['Tomatoes']; assert 'Drop me' not in s
     eq((t['qty'], t['day'], t['time'], t['urgent'], t.get('cat')), ('2 kg', day, '18:00', True, None))
     eq((s['Mystery thing']['cat'], s['Mystery thing']['rep'], s['Mystery thing']['price']), ('home', 'd7', 40))
-    eq((s['Milk']['qty'], s['Milk']['note'], s['Bread']['done']), ('4', 'Full fat', True)); assert 'Lamp' not in s and 'Drop me' not in s and 'Gone' not in s
+    eq((s['Milk']['qty'], s['Milk']['note'], s['Bread']['done']), ('4', 'Full fat', True)); assert 'Lamp' not in s and 'Gone' not in s
     eq((s['Espresso machine']['wish'], s['Espresso machine']['by']), (True, '2031-03')); eq(saved(g, 'removed')[0]['id'], 'l1'); eq(g.input_value('#new'), '')
 
-    # cancel keeps the words; no answer, no server and the limit fall back to them
-    answer['items'] = [item('Rice')]; speak(g, 'rice and beans'); tap(g, 'Cancel'); eq(g.input_value('#new'), 'rice, beans'); g.fill('#new', '')
-    answer['items'] = []; speak(g, 'hello there'); eq(g.input_value('#new'), 'hello there'); assert not g.locator('#sheet[open]').count(); g.fill('#new', '')
-    answer['status'] = 429; speak(g, 'two apples'); eq(g.input_value('#new'), '2 apples'); assert 'used up' in g.inner_text('#toast'); g.fill('#new', '')
-    answer['status'] = 503; speak(g, 'plums'); n = len(asked); g.fill('#new', ''); speak(g, 'pears'); eq(len(asked), n); eq(g.input_value('#new'), 'pears')
+    # one Undo takes all of it back
+    assert 'Added Tomatoes 2 kg' in g.inner_text('#toast'), g.inner_text('#toast'); assert 'Bought Bread' in g.inner_text('#toast')
+    g.click('#toast button'); s = saved(g); eq(sorted(s), ['Bread', 'Lamp', 'Milk']); eq((s['Milk']['qty'], s['Bread']['done'], saved(g, 'bought')), ('2', False, []))
+    # typed words that were waiting stay; no answer, no server and the limit fall back to the words themselves
+    answer['items'] = [item('Rice')]; g.fill('#new', 'half typed'); speak(g, 'rice'); assert 'Rice' not in saved(g); tap(g, 'Add it'); assert 'Rice' in saved(g); eq(g.input_value('#new'), 'half typed'); g.fill('#new', '')
+    speak(g, 'rice'); tap(g, 'Cancel'); eq((g.input_value('#new'), len(saved(g))), ('', 4))
+    answer['items'] = []; speak(g, 'green tea and honey'); tap(g, 'Add all 2'); assert {'green tea', 'honey'} <= set(saved(g)); eq(g.input_value('#new'), '')
+    g.click('#toast button'); assert 'honey' not in saved(g)
+    answer['status'] = 429; speak(g, 'two apples'); tap(g, 'Add it'); eq(saved(g)['apples']['qty'], '2')
+    answer['status'] = 503; speak(g, 'plums'); tap(g, 'Cancel'); n = len(asked); speak(g, 'pears'); eq(len(asked), n); tap(g, 'Add it'); assert 'pears' in saved(g)
+    speak(g, 'I bought the pears'); tap(g, 'Do it'); assert saved(g)['pears']['done']
     # typing never asks the AI
     feed(g, 'figs'); eq(len(asked), n)
 
     # turned off, from the note and from the menu
-    g = phone(); n = len(asked); g.evaluate('window.words = "kiwi"'); g.locator('#feed .mic').click(); tap(g, 'Turn it off'); g.wait_for_timeout(150); eq((len(asked), g.input_value('#new')), (n, 'kiwi'))
+    g = phone(); n = len(asked); g.evaluate('window.words = "kiwi"'); g.locator('#feed .mic').click(); tap(g, 'Turn it off'); g.wait_for_timeout(150); eq(len(asked), n); tap(g, 'Add it'); assert 'kiwi' in saved(g)
     g.click('#menu'); b = g.locator('#sheet .opt', has_text='Smart add'); assert 'Off' in b.inner_text(); b.click(); assert 'On' in b.inner_text()
+    # it stops listening by itself after a silence, and shows what it heard
+    g.evaluate('''() => { window.stopped = 0; Ears.prototype.start = function () { setTimeout(() => this.onresult({ results: [[{ transcript: 'grapes' }]] }), 20) }; Ears.prototype.stop = function () { stopped++; this.onend() } }'''); tap(g, 'Done')
+    g.evaluate('store.set("smart", "off")'); g.locator('#feed .mic').click(); g.wait_for_timeout(1000); assert not g.locator('.smart').count(); g.wait_for_timeout(1400); tap(g, 'Add it'); assert 'grapes' in saved(g); eq(g.evaluate('stopped'), 1)
     eq(p.errors, [])
 print('smart ok')

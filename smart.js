@@ -1,6 +1,6 @@
 // Smart add: an AI on the small server that Daily Joy also uses turns a spoken sentence into things to buy.
-// Only the microphone uses it, and nothing is saved before it is confirmed. When it is off, offline, not set up
-// or slow, the words simply stay in the add box and parse.js reads them.
+// Only the microphone uses it. When you stop talking it shows what it understood, and one tap adds it. When Smart add
+// is off, offline, not set up or slow, parse.js reads the words instead.
 const SMART_SERVER = 'https://dailyjoy-push.asser1811.workers.dev/shop';
 let smartDown = false; // the server said it isn't set up; asked again the next time the app opens
 const smartOn = () => store.get('smart') !== 'off';
@@ -66,8 +66,15 @@ function readSmart(answer) {
   return list.filter(Boolean);
 }
 
-// Shows what was understood; cancelled() runs when it is closed without saving
-function smartSheet(list, cancelled) {
+// The same, read on the phone by parse.js
+function readPlain(text) {
+  const parts = split(spoken(text).slice(0, 2000)), told = parts.length === 1 && command(parts[0]), old = told && findTold(told);
+  if (old) return [{ act: told.act, old, x: {} }];
+  return parts.map((s) => { const w = parseWish(s); return w ? { act: 'wish', x: w } : { act: 'add', x: parse(s) }; }).filter((t) => t.x.name);
+}
+
+// Shows what was understood; nothing is saved before the tap on Add
+function smartSheet(list) {
   const DOES = { change: '✏️ Change', bought: '✅ Bought', remove: '🗑️ Take off the list', wish: '💫 Wish' };
   const row = (t) => {
     const x = t.act === 'add' ? { ...picked(), ...t.x } : t.x, name = t.old ? t.old.name : x.name;
@@ -79,24 +86,33 @@ function smartSheet(list, cancelled) {
   const draw = () => {
     const adds = list.every((t) => t.act === 'add' || t.act === 'wish');
     sheet('✨ Here’s what I heard', [muted('Tap ✕ to leave one out.'), opts(list.map(row))],
-      [btn('Cancel', () => leave()), btn(adds ? 'Add ' + (list.length > 1 ? 'all ' + list.length : 'it') : 'Do it', () => { closeSheet(); smartSave(list); }, 'btn go')]);
-    leave = () => { closeSheet(); cancelled(); };
+      [btn('Cancel', () => leave()), btn(adds ? 'Add ' + (list.length > 1 ? 'all ' + list.length : 'it') : 'Do it', () => { closeSheet(); saveSpoken(() => smartSave(list)); }, 'btn go')]);
+    leave = () => { closeSheet(); say('Okay, nothing added.'); };
   };
   draw();
 }
 function smartSave(list) {
   const of = (act) => list.filter((t) => t.act === act && (!t.old || get(t.old.id))), adds = of('add').map((t) => ({ ...picked(), ...t.x })), wishes = of('wish').map((t) => t.x), edits = of('change'), gone = of('remove');
   for (const x of adds) if (x.urgent && x.low) delete x.low;
-  typed('');
-  if (edits.length) toast('Changed ' + (edits.length > 1 ? plural(edits.length, 'item') : edits[0].old.name), change(edits.map((t) => [t.old.id, data({ ...get(t.old.id), ...t.x })])));
-  if (gone.length === 1) discard(get(gone[0].old.id));
-  else if (gone.length) {
-    const ids = new Set(gone.map((t) => t.old.id));
-    removed = [...removed.filter((r) => !ids.has(r.id)), ...[...ids].map((id) => ({ id, at: Date.now(), item: data(get(id)) }))];
-    keep.removed();
-    toast('Deleted ' + plural(ids.size, 'item'), change([...ids].map((id) => [id, null])));
-  }
+  if (edits.length) change(edits.map((t) => [t.old.id, data({ ...get(t.old.id), ...t.x })]));
+  for (const t of gone) discard(get(t.old.id));
   if (wishes.length) addWishes(wishes);
   if (adds.length) feed(adds);
   for (const t of of('bought')) setDone(get(t.old.id), true);
+}
+// One message says what happened, and its Undo takes all of it back
+function saveSpoken(save) {
+  const old = new Map(all), lines = new Set(bought);
+  save();
+  const ids = [...new Set([...old.keys(), ...all.keys()])].filter((id) => old.get(id) !== all.get(id));
+  if (!ids.length) return;
+  const did = { Added: [], Wished: [], Changed: [], Bought: [], Deleted: [] };
+  for (const id of ids) {
+    const was = old.get(id), is = all.get(id);
+    did[!is ? 'Deleted' : is.done && !was?.done ? 'Bought' : was && !was.done ? 'Changed' : is.wish ? 'Wished' : 'Added'].push((is || was).name + (is?.qty && !is.done ? ' ' + showQty(is.qty) : '') + (is?.day && !is.done ? ' (' + dayText(is.day) + ')' : ''));
+  }
+  toast(Object.entries(did).filter(([, l]) => l.length).map(([k, l]) => (k === 'Wished' ? 'New wish: ' : k + ' ') + (l.length > 3 ? plural(l.length, 'thing') : l.join(', '))).join(' · '), () => {
+    change(ids.map((id) => [id, old.get(id) || null]));
+    bought = bought.filter((b) => lines.has(b)); keep.bought(); render();
+  });
 }

@@ -196,13 +196,14 @@ const picked = () => {
   if (more.time) x.time = more.time;
   return x;
 };
+const findTold = ({ name }) => { const key = keyOf(name); return here().find((y) => !y.done && (forms(key).includes(keyOf(y.name)) || forms(keyOf(y.name)).includes(key))); };
 $('feed').onsubmit = $('sticky').onsubmit = (e) => {
   e.preventDefault();
   const list = split($('new').value);
   if (!list.length) { say('That was just air. Type something!'); e.target.querySelector('input').focus(); return; }
   const told = list.length === 1 && command(list[0]);
   if (told) { // "I bought the milk" ticks it off, when milk is there
-    const key = keyOf(told.name), x = here().find((y) => !y.done && (forms(key).includes(keyOf(y.name)) || forms(keyOf(y.name)).includes(key)));
+    const x = findTold(told);
     if (x) { typed(''); told.act === 'bought' ? setDone(x, true) : discard(x); return; }
   }
   const wishes = [], others = [];
@@ -281,7 +282,7 @@ new IntersectionObserver(([e]) => {
   $('sticky').inert = !on;
 }).observe($('feed'));
 
-// Voice: what is heard goes into the box, so a wrong word can be fixed before adding
+// Voice: what is heard shows in the box, and is shown to confirm when you stop talking
 const Ears = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SPOKEN = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
 const spoken = (s) => s.replace(/[.؟?]+$/, '').replace(/\s+(?:and then|and also|and|then|comma)\s+/gi, ', ').replace(/(^|, )(\w+)(?= \S)/g, (m, a, w) => SPOKEN[w.toLowerCase()] ? a + SPOKEN[w.toLowerCase()] : m);
@@ -295,27 +296,31 @@ for (const mic of mics) {
     if (ears) { ears.stop(); return; }
     if (smartOn() && !store.get('smartnote')) { smartNote(mic.onclick); return; }
     const before = $('new').value.trim().replace(/[,،]$/, ''), me = ears = new Ears();
-    let heard = '', trouble = '';
+    let heard = '', trouble = '', quiet;
+    const stopIn = (ms) => { clearTimeout(quiet); quiet = setTimeout(() => { if (ears === me) me.stop(); }, ms); }; // iPhone keeps listening otherwise
     me.lang = store.get('tongue') || navigator.language || 'en-US';
     me.interimResults = true;
-    me.onresult = (e) => { heard = [...e.results].map((x) => x[0].transcript).join(' '); typed([before, spoken(tidy(heard))].filter(Boolean).join(', ').slice(0, 2000)); };
+    me.onresult = (e) => { stopIn(2000); heard = [...e.results].map((x) => x[0].transcript).join(' '); typed([before, spoken(tidy(heard))].filter(Boolean).join(', ').slice(0, 2000)); };
     me.onerror = (e) => { trouble = e.error; };
     me.onend = async () => {
+      clearTimeout(quiet);
       if (ears !== me) return;
       ears = null;
       mics.forEach((m) => press(m, false));
       if (heard) {
         const box = $('new').value;
         say('Let me think…');
-        const list = await askSmart(tidy(heard));
-        if (ears || $('new').value !== box) return; // added, changed or spoken again in the meantime
-        if (list?.length && topmost() === document.body) { typed(before); smartSheet(list, () => typed(box)); rest(); }
-        else say('Did I hear that right? Tap +');
+        let list = await askSmart(tidy(heard));
+        if (ears || $('new').value !== box || topmost() !== document.body) return; // added, changed or spoken again in the meantime
+        if (!list?.length) list = readPlain(tidy(heard));
+        typed(before);
+        rest();
+        if (list.length) smartSheet(list);
       }
       else if (/not-allowed|service|language|network/.test(trouble)) { say('I can’t listen here. Try the microphone on your keyboard.'); mic.parentNode.querySelector('input').focus(); }
       else say('I didn’t catch that. Try again?');
     };
-    try { me.start(); mics.forEach((m) => press(m, true)); say('I’m listening…'); } catch { trouble = 'service'; me.onend(); }
+    try { me.start(); mics.forEach((m) => press(m, true)); say('I’m listening…'); stopIn(8000); } catch { trouble = 'service'; me.onend(); }
   };
 }
 
