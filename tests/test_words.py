@@ -19,12 +19,17 @@ with app() as p:
         'pen every 10 days': {'name': 'pen', 'rep': 'd10'}, 'rent every month': {'name': 'rent', 'rep': 'm1'},
         'https://shop.example/mug': {'name': 'shop.example', 'link': 'https://shop.example/mug'},
         'لبن بكرة': {'name': 'لبن', 'day': '2026-12-28'}, 'رز كل اسبوع': {'name': 'رز', 'rep': 'd7'}, '٣ لبن': {'name': 'لبن', 'qty': '3'},
+        # said out loud, with the words people put around it
+        "I'm gonna need diet sugar, please": {'name': 'diet sugar'}, 'I’m going to need some rice tomorrow please': {'name': 'rice', 'day': '2026-12-28'},
+        "so I'll need to buy 2 kg tomatoes": {'name': 'tomatoes', 'qty': '2 kg'}, 'can you add honey to my list please': {'name': 'honey'}, "don't forget the eggs": {'name': 'eggs'},
+        'we also need milk': {'name': 'milk'}, 'I’d like a mug, thanks': {'name': 'mug'}, 'لو سمحت عايزة لبن': {'name': 'لبن'}, 'love heart candles': {'name': 'love heart candles'}, 'I can’t believe it’s not butter': {'name': 'I can’t believe it’s not butter'},
         # these are names, not days, times or amounts
         'weekend bag': {'name': 'weekend bag'}, 'daily vitamins': {'name': 'daily vitamins'}, 'get well card': {'name': 'get well card'},
         '7up': {'name': '7up'}, 'sun cream': {'name': 'sun cream'}, 'today': {'name': 'today'}, 'TV 55 inch': {'name': 'TV 55 inch'}, 'soap 25pm': {'name': 'soap 25pm'},
     }.items(): eq((text, parse(text)), (text, want))
     eq(g.evaluate('parseWish("someday an espresso machine by march")'), {'name': 'espresso machine', 'by': '2027-03'})
     eq(g.evaluate('parseWish("milk")'), None)
+    eq(g.evaluate('''split("I'm gonna need diet sugar, please").map(parse)'''), [{'name': 'diet sugar'}])
     eq(g.evaluate('[command("I bought the milk"), command("remove milk from my list"), command("milk")]'), [{'act': 'bought', 'name': 'milk'}, {'act': 'remove', 'name': 'milk'}, None])
     eq(g.evaluate('[nextTime("m1", "2026-10-31"), nextTime("d7", "2026-12-25"), nextTime("d14", "2026-12-27"), nextTime("d1", "2026-12-30")]'), ['2026-12-31', '2027-01-01', '2027-01-10', '2026-12-31'])
     eq(g.evaluate('["oat milk", "hand cream", "لبن", "phone case", "xyz"].map(guess)'), ['food', 'care', 'food', 'web', 'other'])

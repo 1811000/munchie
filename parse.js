@@ -121,14 +121,16 @@ const toPrice = (s) => {
   return n > 0 && n < 1e8 ? n : 0;
 };
 
-const split = (s) => (s.match(/(?:https?:\/\/\S*[^\s,،;]|\d,\d|[^,،;\n])+/gi) || []).map(tidy).filter(Boolean);
+const split = (s) => (s.match(/(?:https?:\/\/\S*[^\s,،;]|\d,\d|[^,،;\n])+/gi) || []).map(tidy).filter((s) => s && !/^(?:please|thanks|thank you|لو سمحت|من فضلك|شكرا)[.!]*$/i.test(s));
 const NUM = '(\\d{1,4}(?:[.,]\\d{1,2})?)';
 const UNIT = 'kg|kilos?|g|gm|grams?|l|lit(?:er|re)s?|ml|dozen|packs|boxes|bottles|bags|cans|jars|pieces|pcs|rolls|كيلو|جرام|لتر|علب|علبة|كيس|أكياس|زجاجات|زجاجة|كراتين|كرتونة|قطع';
 const withUnit = new RegExp('^' + NUM + '\\s*(' + UNIT + ')\\s+(?:of\\s+)?(.+)$', 'i');
 const ofUnit = new RegExp('^' + NUM + '\\s*(pack|box|bottle|bag|can|jar|piece|roll)\\s+of\\s+(.+)$', 'i');
 const before = /^([1-9]\d{0,2})(?:\s*[x×]\s*|\s+)(?!(?:in|up|way|ply|pin|inch|pack|piece|mm|cm|m|w|watt|v|volt)\b)(.+)$/i;
 const after = /^(.+?)\s+[x×]\s*([1-9]\d{0,2})$/i;
-const ASKING = /^(?:please\s+)?(?:(?:i|we)\s+(?:need|want|have)\s+(?:to\s+(?:buy|get|order)\s+)?|(?:remember|remind me)\s+to\s+(?:buy|get|order)\s+|(?:buy|pick up)\s+|add\s+(?=.+\s+to\s+(?:my|the)\s+list$)|(?:عايز[ةه]?|محتاج[ةه]?|اشتري|هات)\s+)(.+)$/i;
+// The words around the thing itself: "I'm gonna need … please", "can you add … to my list"
+const ASKING = /^(?:(?:please|okay|ok|hey|so|um+|uh+|oh|and|also|maybe)\s+)*(?:(?:i|we)(?:\s+(?:just|also|really|still))*(?:(?:[’']?m|\s+am|[’']?re|\s+are)\s+(?:gonna|going to)|[’']ll|\s+will|[’']?d|\s+would|\s+might|\s+should)?(?:\s+(?:just|also|really|probably))*\s+(?:need|want|have|like|love|wanna|gotta|get|buy|grab|order)\s+(?:to\s+)?(?:(?:buy|get|order|grab|have|pick up)\s+)?|(?:remember|remind me|don[’']?t forget|do not forget)\s+(?:to\s+(?:buy|get|order|grab|pick up)\s+)?|(?:can|could|would) you\s+(?:please\s+)?(?:add|get|buy|put)\s+(?:me\s+)?|(?:let[’']?s|let me)\s+(?:get|buy|order|grab)\s+|(?:buy|pick up)\s+|add\s+(?=.+\s+to\s+(?:my|the)\s+list\b)|(?:(?:عايز[ةه]?|محتاج[ةه]?|اشتري|هات|ممكن|لو سمحت)\s+)+)(.+)$/i;
+const POLITE = /[\s,،]+(?:please|thanks|thank you|لو سمحت|من فضلك|شكرا)[.!]*$/i;
 function parse(s) {
   const x = {};
   const url = s.match(/https?:\/\/\S+/i);
@@ -137,6 +139,7 @@ function parse(s) {
     s = tidy(s.replace(url[0], ' ')) || (x.link ? new URL(x.link).hostname.replace(/^www\./, '') : s);
   }
   if (/^!|!$/.test(s) && /[^!\s]/.test(s)) { x.urgent = true; s = s.replace(/^[!\s]+|[!\s]+$/g, ''); }
+  s = s.replace(POLITE, '');
   if (ASKING.test(s)) s = s.replace(ASKING, '$1').replace(/^(?:an?|some|the)\s+(?=\S)/i, '');
   s = s.replace(/^(.+\S)\s+to (?:my|the) list$/i, '$1');
   const { rest, ...more } = plan(s);
