@@ -1,0 +1,414 @@
+// What is saved, Munchie's face and voice, sounds, messages, sheets, levels, and buying something.
+// The files share their names: words.js, parse.js, monster.js, core.js, list.js, sheets.js, start.js load in that order.
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem('munchie-' + k); } catch { return null; } },
+  set(k, v) { try { v === null ? localStorage.removeItem('munchie-' + k) : localStorage.setItem('munchie-' + k, v); return true; } catch { return false; } },
+  json(k, ok, other) { try { const v = JSON.parse(this.get(k)); return ok(v) ? v : other; } catch { return other; } }
+};
+// Builds an element. Text always goes in as text, so nothing typed can become markup.
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'svg') e.innerHTML = v; // only drawings from monster.js and the icons below
+    else if (k in e) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...real(kids));
+  return e;
+}
+const real = (kids) => kids.flat(9).filter((x) => x !== undefined && x !== null && x !== false && x !== '');
+const btn = (text, onclick, cls = 'btn', more) => h('button', { type: 'button', class: cls, onclick, ...more }, text);
+const press = (b, on) => b.setAttribute('aria-pressed', !!on);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const DAY = 864e5;
+const APP = document.title; // the app's name; Munchie is the monster in it
+const ICON = {
+  mic: '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  link: '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3h7v7M19 3l-9 9M16 13v6H3V6h6"/></svg>'
+};
+
+/* ---------- Saved things (README.md lists every key) ---------- */
+let all = new Map(store.json('items', Array.isArray, []));
+const waiting = store.json('pending', Array.isArray, []); // earlier versions kept unsaved changes apart
+if (waiting.length) {
+  for (const [id, d] of waiting) d ? all.set(id, d) : all.delete(id);
+  if (store.set('items', JSON.stringify([...all]))) store.set('pending', '[]');
+}
+const firstRun = !all.size && !store.get('history');
+const FIELDS = ['cat', 'asked', 'qty', 'price', 'note', 'link', 'photo', 'urgent', 'low', 'list', 'day', 'time', 'rep', 'back', 'nag', 'steps', 'wish', 'by'];
+const data = (x) => {
+  const d = { name: x.name, done: !!x.done, at: x.at };
+  for (const k of FIELDS) if (Array.isArray(x[k]) ? x[k].length : x[k]) d[k] = x[k];
+  return d;
+};
+const get = (id) => all.has(id) ? { id, ...all.get(id) } : null;
+const items = () => [...all].map(([id, d]) => ({ id, ...d })).sort((a, b) => b.at - a.at);
+
+let past = new Map(store.json('history', Array.isArray, [])); // by lower-case name: { name, n: times fed, fav, cat, price, note, link, photo }
+if (!store.get('history')) for (const x of items()) past.set(keyOf(x.name), { name: x.name, n: 1 });
+let bought = store.json('bought', Array.isArray, []); // { id, name, at, qty, cost, cat, wish }
+let removed = store.json('removed', Array.isArray, []).filter((r) => r?.item && Date.now() - r.at < 30 * DAY);
+let lists = store.json('lists', (l) => Array.isArray(l) && l.some((x) => x.id === 'main'), [{ id: 'main', name: 'My list' }]);
+let current = lists.some((l) => l.id === store.get('current')) ? store.get('current') : 'main';
+const keep = {
+  past: () => store.set('history', JSON.stringify([...past])),
+  bought: () => { bought = bought.slice(-3000); store.set('bought', JSON.stringify(bought)); },
+  removed: () => store.set('removed', JSON.stringify(removed)),
+  lists: () => store.set('lists', JSON.stringify(lists)),
+  game: () => store.set('game', JSON.stringify(game))
+};
+
+// Saves changes [[id, data | null], ...] and gives back a function that undoes just these
+function change(list) {
+  const old = list.map(([id]) => [id, all.get(id) || null]);
+  for (const [id, d] of list) d ? all.set(id, d) : all.delete(id);
+  const back = new Set(list.filter(([, d]) => d).map(([id]) => id));
+  if (removed.some((r) => back.has(r.id))) { removed = removed.filter((r) => !back.has(r.id)); keep.removed(); }
+  const ok = store.set('items', JSON.stringify([...all]));
+  $('status').hidden = ok;
+  if (!ok) $('status').textContent = 'I can’t save on this device. Check that private browsing is off and there’s free space.';
+  render();
+  return () => change(old);
+}
+const patch = (x, d) => change([[x.id, data({ ...x, ...d })]]);
+function discard(x) {
+  removed = [...removed.filter((r) => r.id !== x.id), { id: x.id, at: Date.now(), item: data(x) }];
+  keep.removed();
+  toast('Deleted ' + x.name, change([[x.id, null]]));
+  say('Spat it out!');
+}
+function remember(name, more = {}, times = 0) {
+  const old = past.get(keyOf(name));
+  past.set(keyOf(name), { ...old, ...more, name, n: (old?.n || 0) + times });
+  keep.past();
+}
+
+/* ---------- Words for things ---------- */
+const listOf = (x) => lists.some((l) => l.id === x.list) ? x.list : 'main'; // an unknown list means the main one
+const listField = (id) => id === 'main' ? undefined : id;
+const listName = () => lists.find((l) => l.id === current).name;
+const groupOf = (x) => Object.hasOwn(GROUPS, x.cat || '') ? x.cat : guess(x.name);
+const inCairo = /Cairo/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
+const money = () => store.get('money') ?? (inCairo ? 'EGP' : '');
+const cash = (n) => (n.toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' ' + money()).trim();
+const count = (qty) => /^\d+$/.test(latin(qty || '')) ? +latin(qty) : 1; // "2" multiplies a price, "2 kg" does not
+const cost = (x) => Math.round((x.price || 0) * count(x.qty) * 100) / 100;
+const sum = (l, f) => Math.round(l.reduce((s, x) => s + (f(x) || 0), 0) * 100) / 100;
+const showQty = (q) => /^\d+$/.test(latin(q)) ? '×' + q : q;
+const clockText = (t) => new Date(2020, 0, 1, ...t.split(':')).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const dateText = (k, o = { weekday: 'short', day: 'numeric', month: 'short' }) => fromKey(k).toLocaleDateString(undefined, o);
+const nearDay = (k) => ({ 0: 'today', 1: 'tomorrow', '-1': 'yesterday' })[daysBetween(today(), k)];
+const dayText = (k) => nearDay(k) || dateText(k); // inside a sentence
+const DayText = (k) => dayText(k).replace(/^./, (c) => c.toUpperCase());
+const monthText = (m) => new Date(+m.slice(0, 4), m.slice(5, 7) - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+const boughtDay = (b) => dayKey(new Date(b.at));
+const WEEKENDS = { 6: 'Sat + Sun', 5: 'Fri + Sat', 4: 'Thu + Fri' };
+const weekendStart = () => WEEKENDS[store.get('weekend')] ? +store.get('weekend') : inCairo ? 5 : 6;
+const weekendDays = () => [weekendStart(), (weekendStart() + 1) % 7];
+const weekStart = (k) => addDays(k, -((fromKey(k).getDay() + 1) % 7)); // weeks start on Saturday
+const myName = () => store.get('name') || '';
+
+/* ---------- Munchie's face and voice ---------- */
+const wear = () => { const w = WEAR.find((x) => x.id === store.get('wear')); return w && w.level <= levelOf(game.xp) ? w.id : ''; };
+const asleep = () => { const n = new Date().getHours(); return n >= 23 || n < 6; };
+const lonely = () => all.size > 0 && Date.now() - Math.max(...items().map((x) => x.at)) > 4 * DAY;
+let sayTimer, faceTimer;
+function idleLine() {
+  const hour = new Date().getHours(), you = myName() ? ', ' + myName() : '';
+  if (hour < 5) return 'Still up' + you + '? Zzz.';
+  if (asleep()) return 'Zzz… feed me anyway.';
+  if (lonely()) return 'You forgot me! I’ve had nothing for days.';
+  return (hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening') + you + (here().some((x) => !x.done) ? '! What else?' : '! I’m hungry.');
+}
+function rest() { clearTimeout(sayTimer); $('says').textContent = idleLine(); face(); }
+function say(text, mood) {
+  $('says').textContent = text;
+  clearTimeout(sayTimer);
+  sayTimer = setTimeout(rest, 9000);
+  face(mood || 'awake');
+}
+function face(mood) {
+  clearTimeout(faceTimer);
+  $('stage').classList.toggle('sleepy', !mood && asleep());
+  $('stage').classList.toggle('sad', mood === 'sad' || (!mood && !asleep() && lonely()));
+  if (mood === 'open') { $('stage').classList.add('open'); faceTimer = setTimeout(mouth, 1500); }
+}
+const mouth = () => $('stage').classList.toggle('open', !!$('new').value.trim());
+function hop(times = 1) {
+  if (calm.matches) return;
+  $('pet').firstChild?.animate([{ transform: 'none' }, { transform: 'scale(1.07,.88)' }, { transform: 'scale(.95,1.08) translateY(-8%)' }, { transform: 'scale(1.04,.94)' }, { transform: 'none' }], { duration: 520, iterations: times });
+}
+const YUM = ['Yum! What else?', 'Crunchy. I’ll remember that.', 'Mmm, delicious thought.', 'Gulp. Got it!', 'Burp. Pardon me.', 'Tasty! Any more?'];
+const CHEERS = ['You got it! High five.', 'One less thing!', 'Boom, bought!', 'Look at you go!', 'Into the bag it goes!'];
+let turn = Math.floor(Math.random() * YUM.length);
+function munch(name, line) {
+  crunch();
+  if (!calm.matches) {
+    $('bite').textContent = name.length > 16 ? name.slice(0, 15) + '…' : name;
+    $('stage').classList.add('open');
+    $('bite').animate([{ transform: 'translateY(90px)', opacity: 1 }, { transform: 'scale(.6)', opacity: 1, offset: .8 }, { transform: 'scale(.1)', opacity: 0 }], { duration: 480, easing: 'ease-in' });
+    setTimeout(() => { mouth(); hop(); }, 430);
+  }
+  const taste = !line && TASTES.find(([re]) => re.test(name));
+  say(line || (taste ? pick(taste[1]) : YUM[turn++ % YUM.length]), taste ? taste[2] : '');
+}
+
+/* ---------- Sound: a chime for reminders, a crunch for food ---------- */
+let audio;
+function sound() {
+  if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (audio.state !== 'running') audio.resume().catch(() => {});
+  return audio;
+}
+function chime() {
+  const a = sound();
+  if (!a) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // rings with the silent switch on
+  [659, 784, 988, 1319].forEach((f, i) => {
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * .16;
+    o.frequency.value = f; o.connect(g).connect(a.destination);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .7);
+    o.start(t); o.stop(t + .75);
+  });
+}
+function crunch() {
+  const a = store.get('sound') === 'on' && sound();
+  if (!a) return;
+  for (let i = 0; i < 3; i++) {
+    const b = a.createBuffer(1, Math.round(a.sampleRate * .07), a.sampleRate), d = b.getChannelData(0), s = a.createBufferSource(), f = a.createBiquadFilter();
+    for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / d.length) ** 2 * .5;
+    f.type = 'bandpass'; f.frequency.value = 1500 + 500 * i; s.buffer = b;
+    s.connect(f).connect(a.destination); s.start(a.currentTime + .4 + i * .13);
+  }
+}
+// iPhone allows sound only after a touch
+addEventListener('pointerdown', () => { if (audio || store.get('sound') === 'on' || items().some((x) => x.time)) sound(); }, { passive: true });
+
+/* ---------- Confetti, messages, sheets ---------- */
+const topmost = () => ['party', 'alarm', 'sheet'].map($).find((d) => d.open) || document.body;
+let bits = [];
+function confetti(n = 110) {
+  if (calm.matches) return;
+  const c = $('fx'), g = c.getContext('2d'), colors = ['#FFC629', '#E8432E', '#3DBE77', '#2E8BE6', '#9B5DE5', '#FF8FA8'], busy = bits.length;
+  topmost().append(c);
+  c.width = innerWidth; c.height = innerHeight;
+  for (let i = 0; i < n; i++) bits.push({ x: innerWidth / 2 + (Math.random() - .5) * 120, y: innerHeight * .4, dx: (Math.random() - .5) * 13, dy: -4 - Math.random() * 11, r: Math.random() * 6, s: 5 + Math.random() * 6, c: pick(colors) });
+  if (busy) return;
+  let was = performance.now();
+  requestAnimationFrame(function draw(now) {
+    const k = Math.max(0, Math.min(3, (now - was) / 16.7));
+    was = now;
+    g.clearRect(0, 0, c.width, c.height);
+    for (const b of bits) {
+      b.x += b.dx * k; b.y += b.dy * k; b.dy += .32 * k; b.dx *= .99 ** k; b.r += .12 * k;
+      g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .65); g.restore();
+    }
+    bits = bits.filter((b) => b.y < c.height + 20);
+    if (bits.length) requestAnimationFrame(draw); else g.clearRect(0, 0, c.width, c.height);
+  });
+}
+let toastTimer, undo;
+function toast(text, undoIt) {
+  const [t, b] = $('toast').children;
+  undo = undoIt;
+  t.textContent = text;
+  b.hidden = !undoIt;
+  topmost().append($('toast'));
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').hidden = true, undoIt ? 7000 : 4000);
+}
+$('toast').lastChild.onclick = () => { $('toast').hidden = true; undo?.(); say('Phew. Back to how it was.'); redraw?.(); };
+
+let redraw = null; // draws the open sheet again after Undo
+let leave = null; // what tapping outside a sheet or pulling it down does, when that isn't just closing it
+function sheet(title, kids, acts) {
+  const s = $('sheet'), head = h('h2', { id: 'sheet-title', tabIndex: -1 }, title), grab = h('span', { class: 'grab', 'aria-hidden': 'true' });
+  redraw = leave = null;
+  $('sheet-in').replaceChildren(grab, head, ...real([kids]), h('div', { class: 'acts' }, acts || btn('Done', closeSheet, 'btn go')));
+  if (!s.open) s.showModal();
+  s.scrollTop = 0;
+  head.focus({ preventScroll: true });
+  let from = null;
+  grab.onpointerdown = (e) => { from = e.clientY; grab.setPointerCapture(e.pointerId); };
+  grab.onpointermove = (e) => { if (from !== null) s.style.transform = 'translateY(' + Math.max(0, e.clientY - from) + 'px)'; };
+  grab.onpointerup = grab.onpointercancel = (e) => {
+    const far = e.type === 'pointerup' && from !== null && e.clientY - from > 90;
+    from = null; s.style.transform = '';
+    if (far) (leave || closeSheet)();
+  };
+}
+const closeSheet = () => $('sheet').close();
+const putBack = () => document.body.append($('toast'), $('fx'));
+$('sheet').onclick = (e) => { if (e.target === $('sheet') && e.clientY < $('sheet').getBoundingClientRect().top) (leave || closeSheet)(); };
+$('sheet').oncancel = (e) => { if (leave) { e.preventDefault(); leave(); } };
+$('sheet').onclose = () => { if ($('sheet').open) return; redraw = leave = null; putBack(); $('sheet-in').replaceChildren(); };
+$('alarm').onclose = putBack;
+const opt = (emoji, label, small, onclick, more) => h('button', { type: 'button', class: 'opt', onclick, ...more }, h('i', { 'aria-hidden': 'true' }, emoji), h('b', { dir: 'auto' }, label), h('small', {}, small || ''));
+const seg = (choices, value, onpick) => {
+  const box = h('div', { class: 'seg' });
+  box.append(...choices.map(([v, t]) => btn(t, (e) => { for (const b of box.children) press(b, b === e.currentTarget); onpick(v); }, '', { ariaPressed: String(v === value) })));
+  return box;
+};
+
+// iPhone passes a swipe on to the page behind when a sheet has nothing more to scroll; such a swipe stops here
+let touch = [0, 0];
+document.addEventListener('touchstart', (e) => { touch = [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+document.addEventListener('touchmove', (e) => {
+  if (topmost() === document.body || e.touches.length > 1 || !e.cancelable) return;
+  const dx = e.touches[0].clientX - touch[0], dy = e.touches[0].clientY - touch[1];
+  if (Math.abs(dx) > Math.abs(dy)) return;
+  for (let n = e.target; n?.nodeType === 1 && n !== document.body; n = n.parentNode) {
+    if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY) && (dy < 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return;
+  }
+  e.preventDefault();
+}, { passive: false });
+// Sheets and the small add box sit above the keyboard
+const sight = window.visualViewport;
+function aboveKeyboard() {
+  const gap = Math.round(innerHeight - sight.height - sight.offsetTop), up = gap > 80 && sight.scale < 1.05, html = document.documentElement;
+  html.style.setProperty('--kb', (up ? gap : 0) + 'px');
+  html.style.setProperty('--vh', up ? Math.round(sight.height) + 'px' : '100dvh');
+  if (up !== html.classList.contains('kb')) { html.classList.toggle('kb', up); if (up && $('sheet').contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' }); }
+}
+sight?.addEventListener('resize', aboveKeyboard);
+sight?.addEventListener('scroll', aboveKeyboard);
+
+/* ---------- Levels and badges ---------- */
+const groupOfBought = (b) => Object.hasOwn(GROUPS, b.cat || '') ? b.cat : guess(b.name);
+function streakWeeks() {
+  const weeks = new Set(bought.map((b) => weekStart(boughtDay(b))));
+  let w = weekStart(today()), n = 0;
+  if (!weeks.has(w)) w = addDays(w, -7);
+  while (weeks.has(w)) { n++; w = addDays(w, -7); }
+  return n;
+}
+function newBadges(live) {
+  const now = new Date(), s = {
+    ...game, day: bought.filter((b) => boughtDay(b) === today()).length, weeks: streakWeeks(), groups: new Set(bought.map(groupOfBought)).size, level: levelOf(game.xp),
+    hour: live ? now.getHours() : -1, weekend: live && weekendDays().includes(now.getDay())
+  };
+  const got = BADGES.filter((b) => !game.badges[b.id] && b.ok(s));
+  for (const b of got) game.badges[b.id] = today();
+  return got;
+}
+const COUNTS = ['xp', 'total', 'urgent', 'cleared', 'trips', 'wishes'];
+function cleanGame(g) {
+  const o = { paid: {}, badges: {} };
+  for (const k of COUNTS) o[k] = Math.min(1e7, Math.max(0, Math.floor(+g?.[k]) || 0));
+  for (const k of Object.keys(isObj(g?.paid) ? g.paid : {}).slice(-1500)) o.paid[k] = 1;
+  for (const b of BADGES) if (isObj(g?.badges) && isDay(g.badges[b.id])) o.badges[b.id] = g.badges[b.id];
+  return o;
+}
+let game = store.json('game', isObj, null);
+if (game) game = cleanGame(game);
+else { // credit for what was bought before levels existed, without a fuss
+  game = cleanGame({ xp: bought.length * 10, total: bought.length });
+  for (const x of items()) if (x.done) game.paid[x.id + '|' + x.at] = 1;
+  newBadges(false);
+  keep.game();
+}
+const parties = [];
+function earn(xp) { // the totals are already counted; adds the XP and lines up a party for a new level
+  const was = levelOf(game.xp);
+  game.xp += xp;
+  const paid = Object.keys(game.paid), now = levelOf(game.xp);
+  for (const k of paid.slice(0, Math.max(0, paid.length - 1500))) delete game.paid[k];
+  if (now > was) {
+    const w = WEAR.find((x) => x.level > was && x.level <= now);
+    parties.push({ wear: w?.id, level: now, text: w ? 'New outfit: ' + w.name.toLowerCase() : 'Munchie grew a little.' });
+  }
+  const badges = newBadges(true).map((b) => '🏅 ' + b.name);
+  keep.game();
+  if (parties.length) setTimeout(nextParty, 500);
+  return badges; // small news: goes into the message about what was bought
+}
+function nextParty() {
+  if (!parties.length || $('party').open) return;
+  const p = parties.shift(), done = () => $('party').close();
+  $('party').replaceChildren(h('div', { svg: monster(p.wear || wear()) }),
+    h('p', { class: 'muted' }, 'Level ' + p.level), h('h2', { id: 'party-title' }, titleOf(p.level)), h('p', {}, p.text),
+    h('div', { class: 'seg' }, p.wear && btn('Wear it', () => { store.set('wear', p.wear); render(); done(); }, '', { ariaPressed: 'true' }), btn(p.wear ? 'Later' : 'Nice!', done, '')));
+  $('party').showModal();
+  confetti();
+}
+$('party').onclose = () => { putBack(); setTimeout(nextParty, 250); };
+
+/* ---------- Buying ---------- */
+function setDone(x, done) {
+  if (!done) {
+    // A repeating thing that is ticked back simply returns early; anything else was a mistake, so its line goes too
+    if (!x.back) { const i = bought.findLastIndex((b) => b.id === x.id); bought = bought.filter((_, j) => j !== i); keep.bought(); }
+    patch(x, { done: false, back: undefined, ...(x.back && { at: Date.now(), day: undefined, time: undefined }) });
+    say('Back on the list it goes.');
+    return;
+  }
+  const line = { id: x.id, name: x.name, at: Date.now(), cat: groupOf(x), ...(x.qty && { qty: x.qty }), ...(cost(x) && { cost: cost(x) }), ...(x.wish && { wish: true }) };
+  bought = [...bought, line];
+  keep.bought();
+  const back = x.rep ? nextTime(x.rep, x.day || today()) : undefined;
+  const unbuy = patch(x, { done, back });
+  // Each thing pays once; emptying a list of three or more pays extra once a day
+  const mates = items().filter((y) => !y.wish && listOf(y) === listOf(x)), once = x.id + '|' + x.at, sweepKey = 'clear|' + listOf(x) + '|' + today();
+  const fresh = !game.paid[once], sweep = !x.wish && mates.length >= 3 && mates.every((y) => y.done) && !game.paid[sweepKey];
+  const xp = (fresh ? (x.urgent ? 15 : x.low ? 5 : 10) : 0) + (sweep ? 25 : 0);
+  if (fresh) { game.paid[once] = 1; game.total++; if (x.urgent) game.urgent++; if (x.wish) game.wishes++; }
+  if (sweep) { game.paid[sweepKey] = 1; game.cleared++; confetti(160); hop(3); }
+  const badges = xp ? earn(xp) : [];
+  if (xp) render();
+  say(sweep ? 'All bought! Happy dance!' : x.wish ? 'A wish came true!' : pick(CHEERS));
+  toast('Bought ' + x.name + (xp ? ' · +' + xp + ' XP' : '') + (back ? ' · back ' + dayText(back) : '') + badges.map((b) => ' · ' + b).join(''), () => { bought = bought.filter((b) => b !== line); keep.bought(); unbuy(); });
+}
+function wake() { // things that repeat come back when their day arrives
+  const due = items().filter((x) => x.done && x.rep && x.back && x.back <= today());
+  if (due.length) change(due.map((x) => [x.id, data({ ...x, done: false, day: x.back, back: undefined, at: Date.now(), steps: x.steps?.map((s) => ({ ...s, d: false })) })]));
+  return due.length;
+}
+
+/* ---------- Photos: too big for localStorage, so they sit in IndexedDB as small JPEG data URLs ---------- */
+const photoCache = new Map();
+const photos = {
+  db: null,
+  run(mode, fn) {
+    this.db ||= new Promise((ok, no) => {
+      const q = indexedDB.open('munchie', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('photos');
+      q.onsuccess = () => ok(q.result);
+      q.onerror = () => no(q.error);
+    });
+    return this.db.then((db) => new Promise((ok, no) => {
+      const tx = db.transaction('photos', mode), q = fn(tx.objectStore('photos'));
+      tx.oncomplete = () => ok(q.result);
+      tx.onerror = tx.onabort = () => no(tx.error);
+    }));
+  },
+  async get(id) {
+    if (!photoCache.has(id)) { const url = await this.run('readonly', (s) => s.get(id)); if (url) photoCache.set(id, url); }
+    return photoCache.get(id);
+  },
+  async put(id, url) { await this.run('readwrite', (s) => s.put(url, id)); photoCache.set(id, url); },
+  async tidy() { // drop photos that nothing uses any more; only at start, so Undo keeps working
+    const used = new Set([...items(), ...past.values(), ...removed.map((r) => r.item)].map((x) => x.photo));
+    for (const id of await this.run('readonly', (s) => s.getAllKeys())) if (!used.has(id)) await this.run('readwrite', (s) => s.delete(id));
+  }
+};
+async function shrink(file) {
+  const img = new Image(), url = URL.createObjectURL(file);
+  try {
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .75);
+  } finally { URL.revokeObjectURL(url); }
+}

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add to Calendar</title>
+<style>
+body { margin:0; min-height:100dvh; display:grid; place-content:center; gap:14px; padding:24px; box-sizing:border-box; text-align:center; background:#FFC629; color:#2A1238; font:600 18px/1.4 ui-rounded,-apple-system,system-ui,sans-serif }
+h1 { margin:0; font-size:28px } p { margin:0 auto; max-width:300px }
+button { min-height:54px; padding:0 22px; border:0; border-radius:16px; background:#2A1238; color:#fff; font:inherit; font-weight:800 }
+</style>
+</head>
+<body>
+<h1>Add to Calendar</h1>
+<p id="p">Your iPhone will remind you, even when Basket Joy is closed.</p>
+<button id="go">Add the alert</button>
+<p id="after" hidden>All set. You can go back to Basket Joy now.</p>
+<script>
+// The Home Screen app can't open a calendar file, so it opens this page in Safari with the event in the address.
+let ics = '';
+try { ics = decodeURIComponent(location.hash.slice(1)); } catch {}
+const $ = (id) => document.getElementById(id);
+if (!ics.startsWith('BEGIN:VCALENDAR')) { $('p').textContent = 'Nothing to add. Go back to Basket Joy and try again.'; $('go').hidden = true; }
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+$('go').onclick = () => {
+  $('after').hidden = false;
+  // sw.js answers reminder.ics with the calendar file, which is what makes Safari show "Add to Calendar"
+  location.href = navigator.serviceWorker?.controller ? 'reminder.ics?d=' + encodeURIComponent(ics) : URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+};
+</script>
+</body>
+</html>
