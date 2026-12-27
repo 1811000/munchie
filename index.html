@@ -6,6 +6,7 @@
 <title>Munchie shopping list</title>
 <meta name="claude:search" content="A playful shopping list app. Type anything you need to buy and feed it to Munchie, a round red monster who eats it and keeps it on a list. Tick, edit, delete, undo and clear items, re-add favorites with one tap, sort into groups, keep separate lists, add quantities, prices, notes, links and photos, mark things urgent, and back it all up. Yellow phone-sized screen with a cream list below. Also called a grocery list, shopping tracker or quick capture list.">
 <meta name="apple-mobile-web-app-title" content="Munchie">
+<meta name="version" content="4">
 <meta name="theme-color" content="#FFC629">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -78,6 +79,11 @@ textarea{min-height:76px;padding:10px 16px;border:3px solid var(--ink);border-ra
 .two:has(#e-list-box[hidden]) [for=e-group]{grid-column:1/-1}
 .foot{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom,0px));margin:0 -24px calc(-28px - env(safe-area-inset-bottom,0px));padding:12px 24px calc(20px + env(safe-area-inset-bottom,0px));background:var(--cream)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.say{position:relative;flex:1}.say input{width:100%}.say.has input{padding-right:56px}
+#mic{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;border-radius:13px;background:none;display:grid;place-items:center}
+#mic[aria-pressed=true]{background:var(--red);color:#fff}
+#update{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 20px 8px;padding:6px 6px 6px 16px;border-radius:18px;background:var(--ink);color:#fff;font-weight:800}
+#update button{height:44px;padding:0 16px;border:0;border-radius:13px;background:var(--sun);color:var(--ink);font-weight:800}
 #e-pic img{display:block;max-width:100%;max-height:200px;border-radius:18px;margin-bottom:8px}
 .row.gap{margin:4px 0 16px}
 .line{display:flex;align-items:center;gap:8px;margin-bottom:8px}.line input{height:46px}.line>span{flex:1;overflow-wrap:anywhere;font-weight:800}
@@ -102,6 +108,7 @@ dialog h2{margin-bottom:12px}dialog h3{margin:18px 0 4px;font-size:18px}dialog p
 </head>
 <body>
 <main>
+<div id="update" role="status" hidden><span>A new version is ready</span><button type="button">Update</button></div>
 <h1 id="says" aria-live="polite">I’m hungry. What do you need?</h1>
 <div class="stage" id="stage">
 <div id="pet"><svg role="img" aria-label="Munchie, a round hungry monster" viewBox="0 0 250 220">
@@ -115,7 +122,7 @@ dialog h2{margin-bottom:12px}dialog h3{margin:18px 0 4px;font-size:18px}dialog p
 </svg></div>
 <div id="bite" aria-hidden="true"></div>
 </div>
-<form id="feed"><input id="new" aria-label="Something to buy" placeholder="Feed me a thought" dir="auto" maxlength="2000" autocomplete="off" enterkeyhint="done"><button class="big">Feed</button></form>
+<form id="feed"><div class="say"><input id="new" aria-label="Something to buy" placeholder="Feed me a thought" dir="auto" maxlength="2000" autocomplete="off" enterkeyhint="done"><button id="mic" type="button" aria-label="Say it" aria-pressed="false" hidden><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div><button class="big">Feed</button></form>
 <div id="quick" role="group" aria-label="Quick add" hidden></div>
 <section>
 <header><h2>In my tummy</h2><div class="end"><span id="left"></span><button id="more" type="button" aria-label="Settings and backup"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.500"/><circle cx="12" cy="12" r="2.500"/><circle cx="19" cy="12" r="2.500"/></svg></button></div></header>
@@ -132,12 +139,13 @@ dialog h2{margin-bottom:12px}dialog h3{margin:18px 0 4px;font-size:18px}dialog p
 </main>
 <dialog id="menu" aria-labelledby="menu-title">
 <h2 id="menu-title" tabindex="-1" autofocus>Settings</h2>
-<div class="row"><button type="button" class="small on" id="past-open">Bought history</button></div>
+<div class="row"><button type="button" class="small on" id="past-open">Bought history</button><button type="button" class="small" id="bin-open">Recently removed</button></div>
 <label class="switch" for="sort">Sort my list into groups<input id="sort" type="checkbox"></label>
 <h3>Lists</h3>
 <div id="lists"></div>
 <form class="line" id="list-add"><input id="list-new" aria-label="New list name" placeholder="New list, like Gifts" dir="auto" maxlength="30" autocomplete="off"><button class="small on">Add</button></form>
 <label class="f" for="money" style="margin-top:14px">Currency<input id="money" maxlength="8" autocomplete="off" placeholder="EGP"></label>
+<label class="f" for="tongue" id="tongue-box">Voice language<select id="tongue"><option value="">Same as my phone</option><option value="en-US">English</option><option value="ar-EG">العربية</option></select></label>
 <div id="backup">
 <h3>Backup</h3>
 <p id="backed"></p>
@@ -172,6 +180,13 @@ dialog h2{margin-bottom:12px}dialog h3{margin:18px 0 4px;font-size:18px}dialog p
 <div class="row"><button type="button" class="small" id="forget">Erase history</button></div>
 <button type="button" class="big wide" id="history-close">Done</button>
 </dialog>
+<dialog id="bin" aria-labelledby="bin-title">
+<h2 id="bin-title" tabindex="-1" autofocus>Recently removed</h2>
+<p id="bin-note"></p>
+<div id="binned"></div>
+<div class="row"><button type="button" class="small" id="bin-empty">Delete all forever</button></div>
+<button type="button" class="big wide" id="bin-close">Done</button>
+</dialog>
 <dialog id="view" aria-label="Photo"><img alt=""><button type="button" class="big">Close</button></dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 <script>
@@ -187,6 +202,17 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // kept on this device so a thought typed offline or before loading is not lost.
 let saved = new Map(), pending = new Map(), loaded = false, col = null, busy = false, retry;
 try { pending = new Map(JSON.parse(store.get('munchie-pending') || '[]')); } catch {}
+
+// Deleted items stay here for 30 days: { id, at: when removed, item }
+let removed = [];
+try { const l = JSON.parse(store.get('munchie-removed')); if (Array.isArray(l)) removed = l.filter((r) => r?.item && Date.now() - r.at < 30 * 864e5); } catch {}
+function keepRemoved() { store.set('munchie-removed', JSON.stringify(removed)); }
+function discard(x) {
+  removed = [...removed.filter((r) => r.id !== x.id), { id: x.id, at: Date.now(), item: data(x) }];
+  keepRemoved();
+  change([[x.id, null]]);
+  toast('Deleted ' + x.name, [[x.id, data(x)]]);
+}
 
 const items = () => {
   const all = new Map(saved);
@@ -247,6 +273,7 @@ const groupOf = (x) => GROUPS[x.cat] ? x.cat : guess(x.name);
 
 function change(list) { // [[id, data | null], ...]
   for (const [id, d] of list) pending.set(id, d);
+  if (removed.some((r) => list.some(([id, d]) => d && id === r.id))) { removed = removed.filter((r) => !list.some(([id, d]) => d && id === r.id)); keepRemoved(); }
   store.set('munchie-pending', JSON.stringify([...pending]));
   render();
   flush();
@@ -373,6 +400,7 @@ $('feed').onsubmit = (e) => {
   feed(list.map(parse));
 };
 function feed(list) {
+  if (ears) { const e = ears; ears = null; e.abort(); press($('mic'), false); }
   $('new').value = '';
   store.set('munchie-draft', '');
   const all = here(), changes = new Map(), added = [], known = [];
@@ -463,7 +491,7 @@ const photos = {
   },
   async put(id, url) { await this.run('readwrite', (s) => s.put(url, id)); photoCache.set(id, url); },
   async tidy() { // drop photos that nothing uses any more; only at start, so Undo keeps working
-    const used = new Set([...items(), ...(past?.values() || [])].map((x) => x.photo));
+    const used = new Set([...items(), ...(past?.values() || []), ...removed.map((r) => r.item)].map((x) => x.photo));
     for (const id of await this.run('readonly', (s) => s.getAllKeys())) if (!used.has(id)) await this.run('readwrite', (s) => s.delete(id));
   }
 };
@@ -665,9 +693,8 @@ $('e-del').onclick = () => {
   const x = ed && items().find((y) => y.id === ed.id);
   $('edit').close();
   if (!x) return;
-  change([[x.id, null]]);
+  discard(x);
   say('Spat it out!');
-  toast('Deleted ' + x.name, [[x.id, data(x)]]);
 };
 for (const d of document.querySelectorAll('dialog')) d.onclick = (e) => { if (e.target === d && e.clientY < d.getBoundingClientRect().top) d.close(); };
 
@@ -687,9 +714,8 @@ function answer(d, line) {
   const x = asking;
   if (!x) return;
   store.set('munchie-asked', new Date().toDateString());
-  change([[x.id, d && { ...data(x), ...d }]]);
+  if (d) change([[x.id, { ...data(x), ...d }]]); else discard(x);
   say(line);
-  if (!d) toast('Deleted ' + x.name, [[x.id, data(x)]]);
 }
 $('ask-keep').onclick = () => answer({ asked: Date.now() }, 'Okay, I’ll keep it safe.');
 $('ask-got').onclick = () => {
@@ -700,13 +726,62 @@ $('ask-got').onclick = () => {
 };
 $('ask-drop').onclick = () => answer(null, 'Spat it out!');
 
+// Voice: what is heard goes into the field, so a wrong word can be fixed before feeding
+const Ears = window.claude ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
+$('mic').hidden = !Ears;
+$('tongue-box').hidden = !Ears;
+$('mic').parentNode.classList.toggle('has', !!Ears);
+const SPOKEN = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+const spoken = (s) => s.replace(/[.؟?]+$/, '').replace(/\s+(?:and then|and also|and|then|comma)\s+/gi, ', ').replace(/(^|, )(\w+)(?= \S)/g, (m, a, w) => SPOKEN[w.toLowerCase()] ? a + SPOKEN[w.toLowerCase()] : m);
+let ears = null;
+$('mic').onclick = () => {
+  if (ears) { ears.stop(); return; }
+  const typed = $('new').value.trim().replace(/[,،]$/, ''), me = ears = new Ears();
+  let heard = '', trouble = '';
+  me.lang = store.get('munchie-tongue') || navigator.language || 'en-US';
+  me.interimResults = true;
+  me.onresult = (e) => {
+    heard = [...e.results].map((x) => x[0].transcript).join(' ');
+    $('new').value = [typed, spoken(tidy(heard))].filter(Boolean).join(', ').slice(0, 2000);
+    $('new').oninput();
+  };
+  me.onerror = (e) => { trouble = e.error; };
+  me.onend = () => {
+    if (ears !== me) return;
+    ears = null;
+    press($('mic'), false);
+    if (heard) say('Did I hear that right? Tap Feed!');
+    else if (/not-allowed|service|language|network/.test(trouble)) { say('I can’t listen here. Try the microphone on your keyboard.'); $('new').focus(); }
+    else say('I didn’t catch that. Try again?');
+  };
+  try { me.start(); press($('mic'), true); say('I’m listening…'); } catch { trouble = 'service'; me.onend(); }
+};
+$('tongue').onchange = () => store.set('munchie-tongue', $('tongue').value);
+
+// Update bar: compare this page's version with the one online, at start and when the app is opened again
+const VERSION = document.querySelector('meta[name=version]').content;
+let looked = 0;
+async function lookForUpdate() {
+  if (window.claude || !/^http/.test(location.protocol) || document.hidden || Date.now() - looked < 60000) return;
+  looked = Date.now();
+  try {
+    const r = await fetch('./?check=' + looked, { cache: 'no-store' });
+    const m = r.ok && (await r.text()).match(/<meta name="version" content="(\d+)">/);
+    if (m && +m[1] > +VERSION) $('update').hidden = false;
+  } catch {}
+}
+$('update').lastChild.onclick = () => location.reload();
+document.addEventListener('visibilitychange', lookForUpdate);
+setInterval(lookForUpdate, 15 * 60000);
+lookForUpdate();
+
 // Settings and backup
 const note = (t) => { $('menu-note').textContent = t; };
 function backedText() {
   const at = +store.get('munchie-backed');
   $('backed').textContent = 'Your list lives only on this device. ' + (at ? 'Last backup: ' + new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'You haven’t saved a backup yet.');
 }
-$('more').onclick = () => { $('sort').checked = sorting(); $('backup').hidden = !!window.claude; $('money').value = money(); note(''); backedText(); drawLists();
+$('more').onclick = () => { $('sort').checked = sorting(); $('backup').hidden = !!window.claude; $('money').value = money(); $('tongue').value = store.get('munchie-tongue') || ''; note(''); backedText(); drawLists();
   // Read every photo now: sharing a backup must start right at the tap, without waiting
   $('save').disabled = true;
   Promise.allSettled([...items(), ...(past?.values() || [])].filter((x) => x.photo).map((x) => photos.get(x.photo))).then(() => $('save').disabled = false);
@@ -774,6 +849,27 @@ function drawBought() {
     return out;
   }));
 }
+$('bin-open').onclick = () => { $('menu').close(); drawBin(); $('bin').showModal(); $('bin').scrollTop = 0; };
+$('bin-close').onclick = () => $('bin').close();
+function drawBin() {
+  $('bin-note').textContent = removed.length ? 'Deleted items stay here for 30 days.' : 'Nothing here. Items you delete stay for 30 days.';
+  $('bin-empty').hidden = !removed.length;
+  $('bin-empty').textContent = 'Delete all forever';
+  $('binned').replaceChildren(...[...removed].reverse().map((r) => {
+    const line = document.createElement('div'), name = document.createElement('span'), back = document.createElement('button');
+    const days = Math.max(1, Math.ceil((r.at + 30 * DAY - Date.now()) / DAY));
+    line.className = 'line'; name.dir = 'auto';
+    name.textContent = r.item.name + ' · ' + days + (days === 1 ? ' day left' : ' days left');
+    back.type = 'button'; back.className = 'small'; back.textContent = 'Restore'; back.setAttribute('aria-label', 'Restore ' + r.item.name);
+    back.onclick = () => { $('toast').hidden = true; change([[r.id, r.item]]); say('Phew. Back in my tummy.'); drawBin(); };
+    line.append(name, back);
+    return line;
+  }));
+}
+$('bin-empty').onclick = () => {
+  if ($('bin-empty').textContent === 'Delete all forever') { $('bin-empty').textContent = 'Tap again to delete them all'; return; }
+  removed = []; keepRemoved(); $('toast').hidden = true; drawBin();
+};
 $('forget').onclick = () => {
   if ($('forget').textContent === 'Erase history') { $('forget').textContent = 'Tap again to erase it all'; return; }
   bought = []; keepBought(); drawBought();

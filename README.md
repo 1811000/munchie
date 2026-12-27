@@ -15,11 +15,16 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 | `munchie-pending` | changes not saved yet |
 | `munchie-history` | what has been fed before and its details, for quick add |
 | `munchie-bought` | one line for each thing ticked off |
+| `munchie-removed` | deleted items, kept for 30 days |
 | `munchie-lists` | the separate lists; `main` always exists |
 
 Photos are small JPEGs in IndexedDB (`munchie`, store `photos`). A backup file carries all of this.
 
 The same `index.html` can also run as an artifact on claude.ai, where it saves to the artifact's own database instead.
+
+## Release
+
+Raise the number in `<meta name="version">` in `index.html`, then push to `main`. Phones that have the app open show "A new version is ready" when the online number is higher than theirs.
 
 ## Test
 
@@ -29,6 +34,7 @@ playwright install chromium
 python tests/test_on_device.py   # the hosted app
 python tests/test_useful.py      # favorites, groups, reminders, backup
 python tests/test_details.py     # quantities, prices, photos, swipes, lists, history
+python tests/test_extras.py      # recently removed, update bar, voice
 python tests/test_app.py         # the claude.ai version
 ```
 
