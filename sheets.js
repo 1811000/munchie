@@ -150,7 +150,7 @@ let settle, wakeLock;
 $('shop').onclick = $('trip-on').onclick = () => tripNow() ? tripSheet() : tripStart();
 function tripStart() {
   const live = here().filter((x) => !x.done && !onWay(x));
-  if (!live.length) { sheet('Going shopping?', muted('There’s nothing to get here yet. Feed me something first.'), btn('Okay', closeSheet, 'btn go')); return; }
+  if (!live.length) { sheet('Going shopping?', muted('There’s nothing to get here yet. Add something first.'), btn('Okay', closeSheet, 'btn go')); return; }
   sound();
   store.set('trip', JSON.stringify({ start: Date.now(), list: current, ids: live.map((x) => x.id) }));
   render();
@@ -164,20 +164,44 @@ function photoTile(x, i = -1) {
   return box;
 }
 function tripSheet() {
-  const t = tripNow(), under = h('p', { class: 'muted', role: 'status' }), bar = h('i'), box = h('div');
+  const t = tripNow(), under = h('p', { class: 'muted', role: 'status' }), walker = h('div', { class: 'walker' }), road = h('div', { class: 'street', 'aria-hidden': 'true', svg: street() }), box = h('div');
+  road.append(walker);
   const mine = () => items().filter((x) => !x.wish && !onWay(x) && listOf(x) === t.list && (t.ids.includes(x.id) || (!x.done && x.at > t.start)));
   const fresh = new Set(); // just ticked: these stay where they are for a moment, so nothing moves under the thumb
   let first = true; // the pictures pop up when the trip opens, not on every tap
-  const tap = (x) => { const y = get(x.id); if (!y) return; if (y.done) fresh.delete(y.id); else fresh.add(y.id); setDone(y, !y.done); draw(); };
+  const tap = (x, e) => {
+    const y = get(x.id), from = e?.currentTarget.getBoundingClientRect();
+    if (!y) return;
+    if (y.done) { fresh.delete(y.id); setDone(y, false); draw(); return; }
+    fresh.add(y.id); setDone(y, true); coming.add(y.id); draw();
+    fly(emojiOf(y), from || road.getBoundingClientRect(), walker, 0, () => {
+      coming.delete(y.id);
+      if (!road.isConnected) return;
+      walk(mine());
+      walker.querySelector('.p-thing')?.parentNode.lastChild.classList.add('new');
+      mine().every((z) => z.done) ? dance(walker) : act(walker, 'catch', 620);
+    });
+  };
+  const coming = new Set(); // on its way into the basket
+  let there = '', legs;
+  const walk = (list) => { // the basket so far, and how far along the street
+    const got = list.filter((x) => x.done && !coming.has(x.id)), now = got.map((x) => x.id).join();
+    if (now === there && walker.firstChild) return;
+    walker.innerHTML = friend({ items: got.slice(-SLOTS.length).map(emojiOf) });
+    const far = () => { const s = road.firstElementChild; s.style.transform = 'translateX(' + -(s.getBoundingClientRect().width - road.clientWidth) * (list.length ? got.length / list.length : 0) + 'px)'; };
+    if (there || now) { walker.classList.add('walk'); clearTimeout(legs); legs = setTimeout(() => walker.classList.remove('walk'), 1000); }
+    there = now;
+    requestAnimationFrame(far);
+  };
   const tile = (x, i) => h('li', { class: 'tile' + (x.done ? ' got' : '') + (x.urgent ? ' hot' : ''), style: '--c:' + GROUPS[groupOf(x)].color },
-    h('button', { type: 'button', class: 'take', 'data-id': x.id, ariaPressed: String(!!x.done), onclick: () => tap(x) }, photoTile(x, first ? i : -1),
+    h('button', { type: 'button', class: 'take', 'data-id': x.id, ariaPressed: String(!!x.done), onclick: (e) => tap(x, e) }, photoTile(x, first ? i : -1),
       h('span', {}, h('span', { class: 'name', dir: 'auto' }, x.name), ' ', x.qty && h('span', { class: 'qty' }, showQty(x.qty))), h('span', { class: 'info', dir: 'auto' }, [x.price && cash(cost(x)), x.note, x.steps?.map((s) => s.t).join(', ')].filter(Boolean).join(' · '))));
   const draw = () => {
     clearTimeout(settle);
     if (fresh.size) settle = setTimeout(() => { fresh.clear(); if (box.isConnected) draw(); }, 1500);
     const list = mine(), got = list.filter((x) => x.done), left = list.filter((x) => !x.done || fresh.has(x.id)).sort((a, b) => !!b.urgent - !!a.urgent), spent = sum(got, cost), focus = box.contains(document.activeElement) && document.activeElement.dataset.id;
     under.textContent = list.length && got.length === list.length ? 'That’s everything! Tap Finish.' : got.length + ' of ' + list.length + ' in the basket' + (spent ? ' · ' + cash(spent) : '');
-    bar.style.width = (list.length ? got.length / list.length * 100 : 0) + '%';
+    walk(list);
     const aisles = Object.keys(GROUPS).flatMap((g) => left.filter((x) => groupOf(x) === g)); // things that stand together come together
     const basket = got.filter((x) => !fresh.has(x.id));
     box.replaceChildren(...real([h('ul', { class: 'tiles' }, aisles.map(tile)), basket.length && [h3('🧺 In the basket'), h('div', { class: 'seg basket' }, basket.map((x) => btn([photoTile(x), h('span', { dir: 'auto' }, x.name)], () => tap(x), '', { 'data-id': x.id, 'aria-label': 'Put back ' + x.name })))]]));
@@ -188,7 +212,7 @@ function tripSheet() {
   const add = h('form', { class: 'with', style: 'margin-top:14px', onsubmit: (e) => { e.preventDefault(); const l = split(more.value).map(parse); more.value = ''; if (l.length) { feed(l); draw(); } } }, more, h('button', { class: 'btn' }, 'Add'));
   const away = () => { if (!mine().some((x) => x.done)) store.set('trip', null); closeSheet(); render(); }; // with nothing taken yet there is no trip to come back to
   const end = () => mine().some((x) => x.done) ? tripEnd(t, mine()) : away();
-  sheet('Shopping', [h('div', { class: 'far' }, under, h('div', { class: 'bar', 'aria-hidden': 'true' }, bar)), box, t.list === current && add], [btn('Close', away), btn('Finish', end, 'btn go')]);
+  sheet('Shopping', [h('div', { class: 'far' }, under, road), box, t.list === current && add], [btn('Close', away), btn('Finish', end, 'btn go')]);
   leave = away;
   draw();
   redraw = draw;
@@ -238,8 +262,8 @@ async function sharePicture(m, n, lines) {
     g.fillStyle = v('--hero-text'); text(t, 1026 + i * 108, '600 44px ' + plain, 800);
   });
   const img = new Image();
-  img.src = 'data:image/svg+xml,' + encodeURIComponent(monster(wear()).replace('<svg class="monster"', '<svg xmlns="http://www.w3.org/2000/svg" width="375" height="414"').replaceAll('var(--mon)', v('--mon')).replace(/<g class="m-(asleep|wide|frown|santa)"/g, '<g display="none"'));
-  try { await img.decode(); g.drawImage(img, 353, 145, 375, 414); } catch {}
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(friend({ items: bought.filter((b) => boughtDay(b).startsWith(m)).slice(-SLOTS.length).map(emojiOf) }).replace('<svg class="pal"', '<svg xmlns="http://www.w3.org/2000/svg" width="490" height="415"').replace(/<g class="p-(open|shut|wow|frown|santa|zzz)"/g, '<g display="none"'));
+  try { await img.decode(); g.drawImage(img, 295, 150, 490, 415); } catch {}
   const file = new File([await new Promise((ok) => c.toBlob(ok, 'image/png'))], 'munchie-' + m + '.png', { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }).catch(() => {});
   else { download(file); toast('Picture saved'); }
@@ -262,7 +286,7 @@ function historySheet() {
 }
 
 /* ---------- Menu ---------- */
-const THEMES = [['munchie', '👾', 'Sunny', '#FFD23F', '#4A2060'], ['candy', '🍬', 'Candy', '#D92A68', '#5A1A4A'], ['ocean', '🌊', 'Ocean', '#0369A1', '#0B3B5C'], ['forest', '🌿', 'Forest', '#166534', '#12432A'],
+const THEMES = [['munchie', '🌼', 'Sunny', '#FFD23F', '#4A2060'], ['candy', '🍬', 'Candy', '#D92A68', '#5A1A4A'], ['ocean', '🌊', 'Ocean', '#0369A1', '#0B3B5C'], ['forest', '🌿', 'Forest', '#166534', '#12432A'],
   ['sunset', '🌅', 'Sunset', '#C74A0C', '#7C2D12'], ['lavender', '💜', 'Lavender', '#6D28D9', '#2E1A6E'], ['mono', '🖤', 'Mono', '#27272A', '#27272A'], ['christmas', '🎄', 'Christmas', '#A01818', '#7F1D1D']];
 const dark = matchMedia('(prefers-color-scheme: dark)'), root = document.documentElement;
 function paint() {
@@ -276,9 +300,9 @@ $('mode').onclick = () => { store.set('mode', root.dataset.mode === 'dark' ? 'li
 $('menu').onclick = menuSheet;
 function menuSheet() {
   const time = (k) => store.get(k) ? clockText(store.get(k)) : 'Off', on = (k, usual) => (store.get(k) || usual) === 'on' ? 'On' : 'Off';
-  const flip = (emoji, text, k, usual) => { const b = opt(emoji, text, on(k, usual), () => { store.set(k, on(k, usual) === 'On' ? 'off' : 'on'); b.lastChild.textContent = on(k, usual); press(b, on(k, usual) === 'On'); if (k === 'sound') crunch(); if (k === 'sort') render(); }, { ariaPressed: String(on(k, usual) === 'On') }); return b; };
+  const flip = (emoji, text, k, usual) => { const b = opt(emoji, text, on(k, usual), () => { store.set(k, on(k, usual) === 'On' ? 'off' : 'on'); b.lastChild.textContent = on(k, usual); press(b, on(k, usual) === 'On'); if (k === 'sound') plop(); if (k === 'sort') render(); }, { ariaPressed: String(on(k, usual) === 'On') }); return b; };
   sheet('Menu', [opts(opt('🔍', 'Search', 'Everything', searchSheet), opt('📚', 'Lists', plural(lists.length, 'list'), listsSheet), opt('🏬', 'Online stores', plural(stores.length, 'store'), () => storesSheet()), opt('🔗', 'Daily Joy', pairCode() ? 'Connected' : 'Connect', pairSheet), opt('♻️', 'Recently removed', removed.length ? plural(removed.length, 'item') : 'Empty', binSheet)),
-    h3('Look and sound'), opts(opt('🎨', 'Theme and text size', THEMES.find(([id]) => id === root.dataset.theme)[2], lookSheet), flip('🔊', 'Munching sounds', 'sound', 'off'), flip('🗂️', 'Sort into groups', 'sort', 'on')),
+    h3('Look and sound'), opts(opt('🎨', 'Theme and text size', THEMES.find(([id]) => id === root.dataset.theme)[2], lookSheet), flip('🔊', 'Basket sounds', 'sound', 'off'), flip('🗂️', 'Sort into groups', 'sort', 'on')),
     h3('Reminders'), opts(flip('🔔', 'Ring at the set time', 'alarm', 'on'), opt('🌞', 'Morning briefing', time('brief'), () => timeSheet('brief')), opt('🌙', 'Evening wrap-up', time('wrap'), () => timeSheet('wrap')), opt('🎵', 'Test the chime', '', chime)),
     muted('These work while ' + APP + ' is open. For an alert when it’s closed, open an item, pick a day and add it to iPhone Calendar.', 'margin:8px 2px 0'),
     h3('Backup and moving phones'), opts(opt('📤', 'Export or share', 'Code, link, file', exportSheet), opt('📥', 'Import', 'Code, file, list', () => importSheet())),
@@ -352,7 +376,7 @@ function binSheet() {
 }
 
 /* ---------- Export and import ---------- */
-const payload = (pics) => ({ app: 'munchie', v: 3, items: [...all], history: [...past], lists, bought, money: money(), name: myName(), theme: root.dataset.theme, wear: wear(), game, ...(pics && { photos: pics }) });
+const payload = (pics) => ({ app: 'munchie', v: 3, items: [...all], history: [...past], lists, bought, money: money(), name: myName(), theme: root.dataset.theme, wear: wear(), animal: animal(), game, ...(pics && { photos: pics }) });
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 const to64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const from64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
@@ -433,7 +457,7 @@ function clean(b) { // nothing in a backup is trusted: every value is checked be
     bought: arr(b.bought).filter((x) => text(x?.name) && time(x.at)).map((x) => ({ id: id(x.id), name: tidy(text(x.name)), at: time(x.at), ...(cat(x.cat) && { cat: x.cat }), ...(text(x.qty, 20) && { qty: text(x.qty, 20) }), ...(amount(x.cost) && { cost: x.cost }), ...(x.wish === true && { wish: true }) })),
     lists: arr(b.lists).filter((l) => id(l?.id) && tidy(text(l.name, 30))).map((l) => ({ id: l.id, name: tidy(text(l.name, 30)) })),
     game: isObj(b.game) ? cleanGame(b.game) : null,
-    settings: { money: text(b.money, 8), name: text(b.name, 30), theme: one(b.theme, (v) => THEMES.some(([k]) => k === v)), wear: one(b.wear, (v) => WEAR.some((w) => w.id === v)) }
+    settings: { money: text(b.money, 8), name: text(b.name, 30), theme: one(b.theme, (v) => THEMES.some(([k]) => k === v)), wear: one(b.wear, (v) => WEAR.some((w) => w.id === v)), animal: one(b.animal, (v) => Object.hasOwn(ANIMALS, v)) }
   };
 }
 function previewSheet(raw) {

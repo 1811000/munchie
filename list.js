@@ -1,4 +1,4 @@
-// The four pages (List, Plan, Wishes, Munchie), the add box and the microphone.
+// The four pages (List, Plan, Wishes, and your animal), the add box and the microphone.
 let view = 'list', day = '', week = weekStart(today()), filter = 'all', folded = store.get('fold') !== 'off';
 const here = () => items().filter((x) => !x.wish && listOf(x) === current && (!day || dayOf(x) === day));
 const sorting = () => store.get('sort') !== 'off';
@@ -74,7 +74,10 @@ function fillRow(li, x) {
   pic.hidden = true; q('.badge').hidden = false;
   if (x.photo) photos.get(x.photo).then((url) => { if (url && pic.dataset.id === x.photo) { pic.firstChild.src = url; pic.hidden = false; q('.badge').hidden = true; } }).catch(() => {});
 }
-function show(id) { // bring a row into view and flash it
+let showTimer;
+function show(id, wait) { // bring a row into view and flash it; wait: after the friend has caught it
+  clearTimeout(showTimer);
+  if (wait) { showTimer = setTimeout(() => { if (topmost() === document.body) show(id); }, wait); return; }
   const li = rows.get(id);
   if (!li?.isConnected || view !== 'list') return;
   const at = li.getBoundingClientRect();
@@ -116,7 +119,7 @@ function render() {
   $('filters').replaceChildren(chip('all', 'All ' + live.length), ...present.map((g) => chip(g, GROUPS[g].emoji + ' ' + GROUPS[g].name + ' ' + live.filter((x) => groupOf(x) === g).length)), ...(way.length ? [chip('way', '📦 On the way ' + way.length)] : []), ...(done.length ? [chip('done', '✅ Bought ' + done.length)] : []));
 
   $('empty').hidden = mine.length > 0;
-  if (!mine.length) $('empty').replaceChildren(h('b', {}, day ? 'Nothing planned' : 'My tummy is empty'), h('p', {}, day ? 'Anything you add now is planned for ' + dayText(day) + '.' : 'Next time something pops into your head, feed it to me.'));
+  if (!mine.length) $('empty').replaceChildren(h('b', {}, day ? 'Nothing planned' : 'My basket is empty'), h('p', {}, day ? 'Anything you add now is planned for ' + dayText(day) + '.' : 'Next time something pops into your head, drop it in here.'));
   const late = overdue().length, trip = tripNow();
   $('late').hidden = !late;
   $('late').replaceChildren(h('span', {}, plural(late, 'thing') + ' left from earlier days'), h('b', {}, 'Review'));
@@ -129,14 +132,24 @@ function render() {
   const due = items().filter((x) => !x.wish && !x.done && !onWay(x) && x.day && x.day <= today()).length; // the number on the app's icon
   (due ? navigator.setAppBadge?.(due) : navigator.clearAppBadge?.())?.catch(() => {});
 }
+let petItems = []; // what sticks out of the basket: { id, e }
+function drawPet() {
+  const next = here().sort((a, b) => a.at - b.at).slice(-SLOTS.length).map((x) => ({ id: x.id, e: emojiOf(x) })), look = JSON.stringify([animal(), wear(), stageOf(levelOf(game.xp)), next]);
+  if ($('pet').dataset.look === look) return;
+  $('pet').dataset.look = look;
+  petItems = next;
+  $('pet').innerHTML = friend({ items: next.map((x) => x.e) });
+  $('bar-pet').innerHTML = friend({ basket: false, view: '38 18 124 124' });
+  $('bar-pet').nextSibling.textContent = ANIMALS[animal()].name;
+}
 function drawHero(mine, live, done, way) {
-  const share = mine.length ? done.length / mine.length * 100 : 0, level = levelOf(game.xp), total = sum(live, cost), look = wear();
+  const share = mine.length ? done.length / mine.length * 100 : 0, level = levelOf(game.xp), total = sum(live, cost);
   $('title').textContent = day ? DayText(day) : listName();
   $('title').setAttribute('aria-label', day ? DayText(day) + ', back to any day' : listName() + ', choose a list');
   $('sub').textContent = [live.length ? live.length + ' to get' : way.length ? '' : mine.length ? 'All bought!' : 'Nothing here yet', way.length && way.length + ' on the way', total && 'about ' + cash(total), day && lists.length > 1 && listName()].filter(Boolean).join(' · ');
   $('ring').style.strokeDasharray = share + ' 100';
   $('ring').style.opacity = share ? 1 : 0;
-  if ($('pet').dataset.wear !== look) { $('pet').dataset.wear = look; $('pet').innerHTML = $('bar-pet').innerHTML = monster(look); }
+  drawPet();
   $('pet').style.setProperty('--grow', .8 + .02 * Math.min(level, 10));
   $('level').textContent = 'Lv ' + level + ' · ' + titleOf(level);
 }
@@ -159,7 +172,7 @@ $('title').onclick = () => day ? goDay('') : listsSheet();
 $('clear').onclick = () => {
   const done = here().filter((x) => x.done && !x.back);
   toast('Cleared ' + plural(done.length, 'item'), change(done.map((x) => [x.id, null])));
-  say('Burp! All cleared.');
+  say('All cleared. Light as a feather!');
 };
 
 // Something that has waited three weeks gets one question a day at most
@@ -167,14 +180,14 @@ let asking = null;
 function askOld(live) {
   asking = store.get('asked') !== new Date().toDateString() && live.filter((x) => !x.day && !x.low && Date.now() - Math.max(x.at, x.asked || 0) > 21 * DAY).sort((a, b) => a.at - b.at)[0] || null;
   $('ask').hidden = !asking;
-  if (asking) $('ask-text').textContent = '“' + asking.name + '” has been in my tummy for ' + Math.floor((Date.now() - asking.at) / (7 * DAY)) + ' weeks. Still want it?';
+  if (asking) $('ask-text').textContent = '“' + asking.name + '” has been in my basket for ' + Math.floor((Date.now() - asking.at) / (7 * DAY)) + ' weeks. Still want it?';
 }
 const answer = (fn) => () => { const x = asking; if (x) { store.set('asked', new Date().toDateString()); fn(x); } };
 $('ask-keep').onclick = answer((x) => { patch(x, { asked: Date.now() }); say('Okay, I’ll keep it safe.'); });
 $('ask-got').onclick = answer((x) => setDone(x, true));
 $('ask-drop').onclick = answer(discard);
 
-/* ---------- Feeding ---------- */
+/* ---------- Adding ---------- */
 const PLAIN = { cat: '', prio: '', rep: '', day: '', time: '' };
 let more = { ...PLAIN }; // picked with the chips under the add box
 const fields = [$('new'), $('new2')]; // the add box, and the small one that follows when you scroll
@@ -252,13 +265,13 @@ function feed(list) {
   if (day && first.day !== day) day = ''; // it went to another day, so show where it is
   if (changes.size) change([...changes]); else render();
   go('list');
-  show(first.id);
+  show(first.id, !calm.matches && added.length && seen($('stage').getBoundingClientRect()) ? 1000 : 0);
   if (!added.length && onWay(first)) say('Already ordered! ' + orderText(first) + '.');
-  else if (!added.length) say(changes.size ? 'Already in my tummy. Updated!' : known.length > 1 ? 'All of that is already in my tummy!' : 'Already in my tummy!');
-  else if (added.length > 1) munch(added.length + ' things', 'Yum! ' + added.length + ' things at once.' + (known.length ? ' The rest I had.' : ''));
-  else munch(first.name, first.day ? 'Gulp! For ' + dayText(first.day) + (first.time ? ' at ' + clockText(first.time) : '') + '.' : first.rep ? 'Gulp! ' + repText(first.rep) + ', got it.' : '');
+  else if (!added.length) say(changes.size ? 'Already in my basket. Updated!' : known.length > 1 ? 'All of that is already in my basket!' : 'Already in my basket!');
+  else if (added.length > 1) toss(added, added.length + ' things at once. Strong arms!' + (known.length ? ' The rest I had.' : ''));
+  else toss([first], first.day ? 'Got it! For ' + dayText(first.day) + (first.time ? ' at ' + clockText(first.time) : '') + '.' : first.rep ? 'Got it! ' + repText(first.rep) + '.' : '');
 }
-// Favorites and things fed twice; while typing, anything fed before that matches the last item typed
+// Favorites and things added twice; while typing, anything added before that matches the last item typed
 function quick() {
   const text = $('new').value, parts = split(text), open = !/[,،;]\s*$/.test(text);
   const last = open && parts.length ? parse(parts.at(-1)) : null, word = last ? keyOf(last.name) : '';
@@ -345,10 +358,10 @@ for (const mic of mics) {
   };
 }
 
-/* ---------- Plan, Wishes and Munchie ---------- */
+/* ---------- Plan, Wishes and your animal ---------- */
 const mini = (x, right, onclick) => opt(emojiOf(x), (x.urgent ? '🔥 ' : '') + x.name + (x.qty ? ' ' + showQty(x.qty) : ''), right, onclick || (() => { const now = get(x.id); if (now) editSheet(now); }));
 const opts = (...kids) => h('div', { class: 'opts' }, kids);
-const big = (n, text, lines = [], more) => h('div', { class: 'big' }, more, h('b', {}, String(n)), text, h('ul', {}, real(lines).map((t) => h('li', { dir: 'auto' }, t))));
+const big = (n, text, lines = [], more) => h('div', { class: 'big' }, more, h('b', {}, String(n)), text, h('ul', {}, lines.filter(Boolean).map((t) => h('li', { dir: 'auto' }, t))));
 const moveTo = (list, k, text) => toast(text, change(list.map((x) => [x.id, data({ ...x, day: k })])));
 const PAGES = {
   plan() {
@@ -389,16 +402,20 @@ const PAGES = {
   },
   me() {
     const L = levelOf(game.xp), from = xpFor(L), next = xpFor(L + 1), look = wear();
-    const outfit = (w) => h('button', { type: 'button', disabled: w.level > L, ariaPressed: String(look === w.id), onclick: () => { store.set('wear', w.id); render(); } }, h('i', { 'aria-hidden': 'true' }, w.level > L ? '🔒' : w.emoji), w.name, w.level > L && h('small', {}, h('br'), 'Level ' + w.level));
+    const outfit = (w) => h('button', { type: 'button', disabled: w.level > L, ariaPressed: String(look === w.id), onclick: () => { store.set('wear', w.id); render(); act($('me-pal'), 'wear', 950); } }, h('i', { 'aria-hidden': 'true' }, w.level > L ? '🔒' : w.emoji), w.name, w.level > L && h('small', {}, h('br'), 'Level ' + w.level));
     const badge = (b) => h('li', { class: game.badges[b.id] ? '' : 'no' }, h('i', { 'aria-hidden': 'true' }, b.emoji), h('span', {}, b.name, h('small', {}, game.badges[b.id] ? 'Earned ' + dateText(game.badges[b.id], { day: 'numeric', month: 'short' }) : b.how)));
-    $('v-me').replaceChildren(h('h2', {}, 'Your Munchie'),
-      h('div', { class: 'me' }, h('div', { svg: monster(look, 'Munchie'), style: 'display:contents' }), h('div', { style: 'flex:1' }, h('b', {}, 'Level ' + L + ' ' + titleOf(L)), h('div', { class: 'xp' }, h('i', { style: 'width:' + (game.xp - from) / (next - from) * 100 + '%' })), h('p', {}, next - game.xp + ' XP to level ' + (L + 1)))),
+    $('v-me').replaceChildren(h('h2', {}, 'Your ' + friendName()),
+      h('div', { class: 'me' }, h('button', { type: 'button', id: 'me-pal', 'aria-label': 'Tickle your ' + friendName(), svg: friend({ items: petItems.map((x) => x.e) }), onclick: () => act($('me-pal'), 'giggle', 720) }), h('div', { style: 'flex:1' }, h('b', {}, 'Level ' + L + ' ' + titleOf(L)), h('div', { class: 'xp' }, h('i', { style: 'width:' + (game.xp - from) / (next - from) * 100 + '%' })), h('p', {}, next - game.xp + ' XP to level ' + (L + 1)))),
       h('p', { class: 'muted' }, 'Buying something earns 10 XP, 15 if you needed it now, 5 if there was no rush. Emptying a list adds 25.'),
+      h('h3', {}, 'Your animal'), animals(() => { render(); act($('me-pal'), 'hello', 1650); }),
+      h('p', { class: 'muted' }, 'It hatches at level 3, is all grown up at level 6 and turns into a superhero at level 10.'),
       h('h3', {}, 'Outfits'), h('div', { class: 'themes' }, WEAR.map(outfit)),
       h('h3', {}, 'Your shopping'), opts(opt('📊', 'Weekly recap', '', () => weekSheet()), opt('🖼️', 'Monthly recap', 'As a picture', () => monthSheet()), opt('🧾', 'Bought history', plural(bought.length, 'thing'), historySheet)),
       h('h3', {}, 'Badges · ' + Object.keys(game.badges).length + ' of ' + BADGES.length), h('ul', { class: 'badges' }, BADGES.map(badge)));
   }
 };
+// The eight animals to choose from
+const animals = (done) => h('div', { class: 'animals', role: 'group', 'aria-label': 'Your animal' }, Object.entries(ANIMALS).map(([k, a]) => h('button', { type: 'button', 'data-animal': k, ariaPressed: String(k === animal()), svg: pal({ kind: k, level: 4, basket: false }) + a.name, onclick: () => { store.set('animal', k); done(); } })));
 function go(v) {
   if (v !== view) scrollTo(0, 0);
   view = v;

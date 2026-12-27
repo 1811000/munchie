@@ -1,6 +1,6 @@
 # Basket Joy
 
-A playful shopping list app. Type or say anything you need, and Munchie, a hungry little monster, eats it and remembers it for you. The app was called Munchie before version 5, so the repo, the web address and the storage keys keep that name.
+A playful shopping list app. Type or say anything you need, and a little animal puts it in its basket and remembers it for you. The animals are the ones from Daily Joy. The app was called Munchie before version 5 (its friend was a monster until version 16), so the repo, the web address and the storage keys keep that name.
 
 Plain HTML, CSS and JavaScript with no build step. The scripts load in this order and share one scope:
 
@@ -8,10 +8,10 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `styles.css`: layout, themes, dark mode, text sizes
 - `words.js`: shopping groups and the words that sort items into them
 - `parse.js`: turns "eggs x12 tomorrow at 6pm" into an item
-- `monster.js`: Munchie, outfits, levels and badges
+- `pal.js`: the animals, their basket and the street, outfits, levels and badges. The parts of the drawing have their own classes; `styles.css` moves them (`do-…` classes, played by `act()` in core.js)
 - `core.js`: storage, photos, pop-ups, sounds, finishing an item
 - `pictures.js`: the emoji for each thing, by its English or Arabic name
-- `list.js`: the list, swipes, adding, and the Plan, Wishes and Munchie pages
+- `list.js`: the list, swipes, adding, and the Plan, Wishes and animal pages
 - `stores.js`: online stores, and orders on the way
 - `smart.js`: Smart add, which sends a spoken sentence to an AI and shows what it understood
 - `findphoto.js`: Find a photo, which searches the web for a picture of an item
@@ -29,12 +29,13 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 |---|---|
 | `munchie-items` | `[id, { name, done, at }]`, plus `qty`, `price`, `note`, `link`, `photo`, `urgent`, `cat` (group chosen by hand), `list` and `asked` when set. Since version 5 also `low` (no rush), `day`, `time`, `rep` (`d7`, `m1`), `back`, `nag`, `steps`, `wish` and `by` (month to buy a wish). Since version 8 also `shop`, `ordered` and `due` for something ordered online: the store, the day it was ordered and the day it should come |
 | `munchie-pending` | changes not saved yet |
-| `munchie-history` | what has been fed before and its details, for quick add |
+| `munchie-history` | what has been added before and its details, for quick add |
 | `munchie-bought` | one line for each thing ticked off |
 | `munchie-removed` | deleted items, kept for 30 days |
 | `munchie-stores` | online stores, `{ name, url, sells }` with `{q}` where the name of the thing goes and `food`, `rest` or nothing (both) for what it sells; the first is the favorite |
 | `munchie-lists` | the separate lists; `main` always exists |
-| `munchie-game`, `munchie-wear` | points and badges, and the outfit |
+| `munchie-game`, `munchie-wear`, `munchie-animal` | points and badges, the outfit, and the animal (an emoji, the bunny when missing) |
+| `munchie-met` | the animals have introduced themselves |
 | `munchie-pair`, `-taken` | the code that connects Daily Joy, and which deliveries are already here |
 | `munchie-trip` | a shopping trip in progress: `{ start, list, ids }` |
 | `munchie-name`, `-theme`, `-mode`, `-text`, `-sound`, `-money` | settings |
@@ -72,6 +73,7 @@ python tests/test_touch.py    # real finger movements: sheets and swipes
 python tests/test_findphoto.py # finding a photo, with a pretend search
 python tests/test_basket.py   # things sent over from Daily Joy, with a pretend server
 python tests/test_smart.py    # Smart add, with a pretend AI
+python tests/test_friend.py   # the animal, its basket, its moves and the shopping street
 ```
 
 Set `CHROME=/path/to/chrome` to use an installed browser instead.
