@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Munchie shopping list</title>
-<meta name="claude:search" content="A playful shopping list app. Type anything you need to buy and feed it to Munchie, a round red monster who eats it and keeps it on a list. Tick, edit, delete, undo and clear items. Yellow phone-sized screen with a cream list below. Also called a grocery list, shopping tracker or quick capture list.">
+<meta name="claude:search" content="A playful shopping list app. Type anything you need to buy and feed it to Munchie, a round red monster who eats it and keeps it on a list. Tick, edit, delete, undo and clear items, re-add favorites with one tap, sort the list into groups, and back it up. Yellow phone-sized screen with a cream list below. Also called a grocery list, shopping tracker or quick capture list.">
 <meta name="apple-mobile-web-app-title" content="Munchie">
 <meta name="theme-color" content="#FFC629">
 <link rel="manifest" href="manifest.webmanifest">
@@ -35,7 +35,7 @@ input{flex:1;height:56px;border:3px solid var(--ink);border-radius:18px;padding:
 input::placeholder{color:#6B5A74;opacity:1}
 .big{height:56px;padding:0 20px;border:0;border-radius:18px;background:var(--ink);color:#fff;font:400 21px var(--fun)}
 section{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--cream);border-radius:30px 30px 0 0;padding:18px 20px 0}
-header{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 6px}
+header{display:flex;justify-content:space-between;align-items:center;padding:0 4px 6px}
 h2{margin:0;font:400 23px var(--fun)}
 #left{font-weight:800}
 #scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px 90px}
@@ -47,6 +47,25 @@ li{display:flex;align-items:center}
 .done span{text-decoration:line-through;text-decoration-thickness:2px}
 .done circle{fill:var(--red)}.done .tick path{stroke:#fff}
 .pen{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
+.head{padding:14px 4px 2px}.head h3{margin:0;font:400 18px var(--fun);color:#A32A1A}
+.new{animation:new 1.4s}@keyframes new{0%,60%{background:#FFDD7A}}
+@media (prefers-reduced-motion:reduce){.new{animation:none}}
+#quick{flex:none;display:flex;gap:8px;overflow-x:auto;padding:4px 20px 16px;margin-top:-6px;scrollbar-width:none}
+#quick::-webkit-scrollbar{display:none}
+#quick button{flex:none;max-width:220px;height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--cream);font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ask{margin:4px 0 8px;padding:14px 16px 16px;border-radius:20px;background:var(--sun)}
+#ask p{margin:0 0 12px;font-size:18px;font-weight:800;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+select{flex:1 1 150px;height:46px;padding:0 12px;border:3px solid var(--ink);border-radius:14px;background:#fff;font:inherit;color:inherit;font-weight:800}
+.fav{display:flex;align-items:center;gap:8px}.fav svg{fill:none}.fav[aria-pressed=true] svg{fill:var(--sun)}
+#more{width:44px;height:44px;margin:-8px -8px -8px 6px;border:0;background:none;display:grid;place-items:center}
+.end{display:flex;align-items:center}
+dialog{width:100%;max-width:560px;margin:auto auto 0;padding:24px 24px calc(28px + env(safe-area-inset-bottom,0px));border:0;border-radius:30px 30px 0 0;background:var(--cream);color:var(--ink)}
+dialog::backdrop{background:rgba(42,18,56,.55)}
+dialog h2{margin-bottom:12px}dialog h3{margin:18px 0 4px;font-size:18px}dialog p{margin:0 0 12px;font-size:16px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;font-size:18px;font-weight:800}
+.switch input{flex:none;width:28px;height:28px;margin:0;padding:0;accent-color:var(--red)}
+#close{width:100%;margin-top:20px}
 li form{flex:1;flex-wrap:wrap;padding:8px 0}
 li form input{flex:1 1 100%;height:50px}
 .small{height:46px;padding:0 18px;border:3px solid var(--ink);border-radius:14px;background:none;font-weight:800}
@@ -74,17 +93,31 @@ li form input{flex:1 1 100%;height:50px}
 </svg></div>
 <div id="bite" aria-hidden="true"></div>
 </div>
-<form id="feed"><input id="new" aria-label="Something to buy" placeholder="Feed me a thought" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="big">Feed</button></form>
+<form id="feed"><input id="new" aria-label="Something to buy" placeholder="Feed me a thought" dir="auto" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="big">Feed</button></form>
+<div id="quick" role="group" aria-label="Quick add" hidden></div>
 <section>
-<header><h2>In my tummy</h2><span id="left"></span></header>
+<header><h2>In my tummy</h2><div class="end"><span id="left"></span><button id="more" type="button" aria-label="Settings and backup"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.500"/><circle cx="12" cy="12" r="2.500"/><circle cx="19" cy="12" r="2.500"/></svg></button></div></header>
 <p id="status" role="status" hidden></p>
 <div id="scroll">
 <p id="note">Fetching your list…</p>
+<div id="ask" role="group" aria-labelledby="ask-text" hidden><p id="ask-text"></p><div class="row"><button type="button" class="small on" id="ask-keep">Still want it</button><button type="button" class="small" id="ask-got">Bought it</button><button type="button" class="small" id="ask-drop">Let it go</button></div></div>
 <ul id="list"></ul>
 <button id="clear" class="small" type="button" hidden>Clear what I bought</button>
 </div>
 </section>
 </main>
+<dialog id="menu" aria-labelledby="menu-title">
+<h2 id="menu-title">Settings</h2>
+<label class="switch" for="sort">Sort my list into groups<input id="sort" type="checkbox"></label>
+<div id="backup">
+<h3>Backup</h3>
+<p id="backed"></p>
+<div class="row"><button type="button" class="small on" id="save">Save a backup</button><button type="button" class="small" id="restore">Restore a backup</button></div>
+<input id="file" type="file" accept=".json,.txt,application/json,text/plain" aria-label="Backup file" hidden>
+</div>
+<p id="menu-note" role="status" style="margin:12px 0 0"></p>
+<button type="button" class="big" id="close">Done</button>
+</dialog>
 <div id="toast" role="status" hidden><span></span><button type="button">Undo</button></div>
 <script>
 {
@@ -105,7 +138,53 @@ const items = () => {
   for (const [id, d] of pending) d ? all.set(id, d) : all.delete(id);
   return [...all].map(([id, d]) => ({ id, ...d })).sort((a, b) => !!a.done - !!b.done || b.at - a.at);
 };
-const data = ({ name, done, at }) => ({ name, done: !!done, at });
+const data = ({ name, done, at, cat, asked }) => ({ name, done: !!done, at, ...(cat && { cat }), ...(asked && { asked }) });
+const tidy = (s) => s.trim().replace(/\s+/g, ' ');
+const keyOf = (name) => name.toLowerCase();
+
+// What has been fed before, by lower-case name: { name, n: times fed, fav: chosen by hand, cat: group chosen by hand }
+let past = null;
+try { if (store.get('munchie-history')) past = new Map(JSON.parse(store.get('munchie-history'))); } catch {}
+function remember(name, more = {}, times = 0) {
+  const old = past.get(keyOf(name));
+  past.set(keyOf(name), { ...old, ...more, name, n: (old?.n || 0) + times });
+  keepPast();
+}
+function keepPast() { store.set('munchie-history', JSON.stringify([...past])); }
+function startPast() { // the first run with favorites: begin from the list that is already here
+  if (past || !loaded) return;
+  past = new Map(items().map((x) => [keyOf(x.name), { name: x.name, n: 1 }]));
+  keepPast();
+}
+
+const GROUPS = { food: 'Groceries', care: 'Pharmacy', home: 'Home', web: 'Online orders', other: 'Everything else' };
+const WORDS = {
+  food: 'milk bread egg cheese butter yogurt yoghurt cream coffee tea sugar salt pepper flour rice pasta noodle spaghetti oil vinegar honey jam juice water soda cola chocolate candy cookie biscuit cake chip crisp cracker nut almond peanut cereal oat granola bean lentil chickpea hummus tahini tofu meat beef chicken fish tuna salmon shrimp sausage burger turkey lamb apple banana orange lemon lime grape mango strawberry berry blueberry melon watermelon peach pear pineapple avocado date fig tomato potato onion garlic carrot cucumber lettuce spinach broccoli cabbage eggplant zucchini mushroom corn pea okra ginger parsley mint basil cilantro coriander cumin cinnamon spice sauce ketchup mayo mayonnaise mustard soup pizza toast bagel croissant tortilla wrap snack gum food fruit vegetable veggie yeast vanilla popcorn olive pickle cocoa ice لبن حليب عيش خبز بيض جبنة جبن زبدة زبادي قشطة قهوة بن شاي سكر ملح فلفل دقيق رز أرز مكرونة زيت خل عسل مربى عصير مياه ماء شوكولاتة بسكويت كيك شيبسي مكسرات فول عدس حمص طحينة لحمة لحم فراخ دجاج سمك تونة جمبري تفاح موز برتقال ليمون عنب مانجو فراولة بطيخ بلح تمر طماطم بطاطس بصل ثوم جزر خيار خس سبانخ كوسة باذنجان بامية ملوخية بقدونس نعناع صلصة كاتشب',
+  care: 'shampoo conditioner soap toothpaste toothbrush floss mouthwash deodorant perfume lotion moisturizer moisturiser sunscreen sunblock serum razor tampon pad diaper nappy wipe tissue cotton bandage plaster medicine medication pill tablet vitamin supplement painkiller panadol paracetamol ibuprofen aspirin antibiotic syrup thermometer inhaler makeup mascara lipstick foundation concealer cleanser toner nail prescription contacts ointment شامبو بلسم صابون معجون فرشاة مزيل عطر كريم واقي حفاضات مناديل قطن دواء دوا فيتامين بانادول مسكن مرهم شاش',
+  home: 'detergent bleach softener sponge broom mop bucket cleaner trash garbage bag foil paper towel napkin bulb lamp candle battery bottle plate bowl cup mug glass fork spoon knife pan pot lid tray jar container box basket hanger pillow blanket sheet duvet curtain rug carpet mat mirror frame vase plant soil seed chair table shelf drawer hook screw nail hammer screwdriver drill tape glue rope paint brush lightbulb matches lighter freshener key lock لمبة شمعة شمع بطارية بطاريات إسفنجة مكنسة ممسحة منظف مسحوق كلور أكياس فويل فوط فوطة طبق أطباق كوباية معلقة سكينة حلة طاسة مخدة بطانية ملاية ستارة سجادة مراية كرسي ترابيزة رف',
+  web: 'charger cable adapter headphone earphone earbud airpods speaker phone laptop tablet ipad kindle keyboard mouse monitor camera tripod case cover stand printer ink usb ssd router watch strap machine fan heater blender kettle iron book notebook pen pencil planner sticker sock shoe sneaker sandal slipper boot shirt tshirt t-shirt blouse jeans trouser pants shorts skirt dress jacket coat hoodie sweater scarf hat cap glove belt bra underwear pajama glasses sunglasses backpack handbag purse wallet umbrella jewelry necklace ring earring bracelet toy lego puzzle game gift present suitcase yoga dumbbell شاحن كابل سماعة سماعات موبايل كفر جراب ماوس كيبورد طابعة كتاب كتب كشكول قلم شراب شرابات جزمة حذاء كوتشي قميص تيشيرت بنطلون فستان جيبة جاكيت بلوزة طرحة شنطة محفظة ساعة نظارة لعبة هدية'
+};
+const PHRASES = {
+  food: ['ice cream', 'sour cream', 'orange juice', 'baking powder', 'baking soda', 'cat food', 'dog food', 'tea bag', 'nut butter', 'ice cube'],
+  care: ['face cream', 'hand cream', 'eye cream', 'night cream', 'shaving cream', 'body cream', 'hair cream', 'hair oil', 'body oil', 'face wash', 'body wash', 'face mask', 'hair mask', 'nail polish', 'cotton pad', 'sanitary pad', 'contact lens', 'eye drop', 'baby wipe', 'hair brush', 'makeup brush', 'vitamin tablet', 'hand soap', 'wet wipe', 'فرشاة سنان', 'فرشة سنان'],
+  home: ['dish soap', 'laundry soap', 'dishwasher tablet', 'toilet paper', 'paper towel', 'baking tray', 'water bottle', 'coffee table', 'coffee cup', 'tea cup', 'trash bag', 'glass cleaner', 'cat litter', 'صابون مواعين'],
+  web: ['phone case', 'phone cover', 'coffee machine', 'coffee maker', 'hair dryer', 'power bank', 'screen protector', 'mouse pad', 'gift card', 'gift box', 'water filter', 'pencil case', 'yoga mat', 'laptop bag', 'باور بانك']
+};
+const wordGroup = new Map();
+for (const g in WORDS) for (const w of WORDS[g].split(' ')) if (!wordGroup.has(w)) wordGroup.set(w, g);
+const phraseGroup = Object.entries(PHRASES).flatMap(([g, list]) => list.map((x) => [x, g])).sort((a, b) => b[0].length - a[0].length);
+const forms = (w) => [w, w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ies$/, 'y'), w.replace(/^ال/, '')];
+function guess(name) {
+  const words = keyOf(name).match(/[\p{L}\p{M}\d-]+/gu) || [];
+  const text = ' ' + words.map((w) => forms(w).find((f) => wordGroup.has(f)) || w.replace(/s$/, '')).join(' ') + ' ';
+  const raw = ' ' + words.join(' ') + ' ';
+  for (const [x, g] of phraseGroup) if (text.includes(' ' + x + ' ') || raw.includes(' ' + x + ' ')) return g;
+  // English puts the thing itself last ("oat milk"), Arabic puts it first
+  if (!/[\u0600-\u06ff]/.test(name)) words.reverse();
+  for (const w of words) for (const f of forms(w)) if (wordGroup.has(f)) return wordGroup.get(f);
+  return 'other';
+}
+const groupOf = (x) => GROUPS[x.cat] ? x.cat : guess(x.name);
 
 function change(list) { // [[id, data | null], ...]
   for (const [id, d] of list) pending.set(id, d);
@@ -163,43 +242,78 @@ function mouth() { $('stage').classList.toggle('open', !!$('new').value.trim());
 
 $('new').value = store.get('munchie-draft') || '';
 mouth();
-$('new').oninput = () => { store.set('munchie-draft', $('new').value); mouth(); };
+$('new').oninput = () => { store.set('munchie-draft', $('new').value); mouth(); quick(); };
 $('feed').onsubmit = (e) => {
   e.preventDefault();
-  const name = $('new').value.trim().replace(/\s+/g, ' ');
+  const name = tidy($('new').value);
   if (!name) { say('That was just air. Type something!'); $('new').focus(); return; }
+  feed(name);
+};
+function feed(name) {
   $('new').value = '';
   store.set('munchie-draft', '');
   editing = null;
-  const twin = items().find((x) => x.name.toLowerCase() === name.toLowerCase());
-  if (twin && !twin.done) { mouth(); render(); say('Already in my tummy!'); return; }
+  const twin = items().find((x) => keyOf(x.name) === keyOf(name));
+  if (twin && !twin.done) { mouth(); render(); show(twin.id); say('Already in my tummy!'); return; }
   const id = twin ? twin.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  change([[id, { name, done: false, at: Date.now() }]]);
-  $('scroll').scrollTop = 0;
+  const cat = past?.get(keyOf(name))?.cat || twin?.cat;
+  if (past) remember(name, {}, 1);
+  change([[id, data({ name, at: Date.now(), cat })]]);
+  show(id);
   munch(name);
-};
+}
+function show(id) { // bring a row into view and flash it
+  const li = rows.get(id);
+  if (!li) return;
+  const box = $('scroll').getBoundingClientRect(), at = li.getBoundingClientRect();
+  if (at.top < box.top || at.bottom > box.bottom - 80) $('scroll').scrollTop += at.top - box.top - 60;
+  li.classList.remove('new'); void li.offsetWidth; li.classList.add('new');
+}
+
+// Quick add: things chosen as favorites or fed twice; while typing, anything fed before that matches
+function quick() {
+  const typed = keyOf(tidy($('new').value));
+  const here = new Set(items().filter((x) => !x.done).map((x) => keyOf(x.name)));
+  const list = [...(past || [])].filter(([k, h]) => !here.has(k) && (typed ? k.includes(typed) && k !== typed : h.fav ?? h.n > 1))
+    .sort(([, a], [, b]) => !!b.fav - !!a.fav || b.n - a.n).slice(0, 12);
+  $('quick').hidden = !list.length;
+  $('quick').replaceChildren(...list.map(([, h]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dir = 'auto'; b.textContent = h.name;
+    b.setAttribute('aria-label', 'Add ' + h.name);
+    b.onclick = () => feed(h.name);
+    return b;
+  }));
+}
 
 const rows = new Map();
 function makeRow(id) {
   const li = document.createElement('li');
-  li.innerHTML = '<button type="button" class="tick"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" stroke="#2A1238" stroke-width="3"/><path d="M9 15.5l4.5 4.500L21.500 11" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></button><button type="button" class="pen"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 19l1-5L15 3l4 4L8 18z"/></svg></button><form hidden><input aria-label="Edit item" maxlength="80" autocomplete="off" enterkeyhint="done"><button class="small on">Save</button><button type="button" class="small">Delete</button><button type="button" class="small">Cancel</button></form>';
-  const [tick, pen, form] = li.children, [field, , del, cancel] = form.children;
+  li.innerHTML = '<button type="button" class="tick"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" stroke="#2A1238" stroke-width="3"/><path d="M9 15.5l4.5 4.500L21.500 11" fill="none" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span dir="auto"></span></button><button type="button" class="pen"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 19l1-5L15 3l4 4L8 18z"/></svg></button><form hidden><input aria-label="Edit item" dir="auto" maxlength="80" autocomplete="off" enterkeyhint="done"><select aria-label="Group">' + Object.entries(GROUPS).map(([g, n]) => '<option value="' + g + '">' + n + '</option>').join('') + '</select><button type="button" class="small fav"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M10 1.800l2.500 5.300 5.700.7-4.200 4 1.100 5.800L10 14.800l-5.100 2.800L6 11.800l-4.200-4 5.700-.7z"/></svg>Favorite</button><button class="small on">Save</button><button type="button" class="small">Delete</button><button type="button" class="small">Cancel</button></form>';
+  const [tick, pen, form] = li.children, [field, group, fav, , del, cancel] = form.children;
+  let wasGroup;
+  const isFav = (name) => { const h = past?.get(keyOf(name)); return !!(h && (h.fav ?? h.n > 1)); };
+  fav.onclick = () => fav.setAttribute('aria-pressed', fav.getAttribute('aria-pressed') !== 'true');
   const me = () => items().find((x) => x.id === id);
   tick.onclick = () => {
     const x = me(); if (!x) return;
     change([[id, { ...data(x), done: !x.done }]]);
     say(x.done ? 'Back in my tummy it goes.' : items().every((i) => i.done) ? 'All bought! I’m empty again.' : 'You got it! High five.');
   };
-  pen.onclick = () => { const x = me(); if (!x) return; editing = id; field.value = x.name; render(); field.focus(); };
+  pen.onclick = () => { const x = me(); if (!x) return; editing = id; field.value = x.name; group.value = wasGroup = groupOf(x); fav.setAttribute('aria-pressed', isFav(x.name)); render(); field.focus(); };
   const close = () => { editing = null; render(); pen.focus(); };
   cancel.onclick = close;
   field.onkeydown = (e) => { if (e.key === 'Escape') close(); };
   form.onsubmit = (e) => {
     e.preventDefault();
-    const x = me(), name = field.value.trim().replace(/\s+/g, ' ');
+    const x = me(), name = tidy(field.value);
     if (!name) { field.focus(); return; }
     editing = null;
-    if (x && name !== x.name) change([[id, { ...data(x), name }]]); else render();
+    if (x) {
+      const moved = group.value !== wasGroup, on = fav.getAttribute('aria-pressed') === 'true';
+      if (past && (moved || on !== isFav(name))) remember(name, { ...(moved && { cat: group.value }), ...(on !== isFav(name) && { fav: on }) });
+      if (moved || name !== x.name) change([[id, data({ ...x, name, cat: moved ? group.value : x.cat })]]); else render();
+    } else render();
     pen.focus();
   };
   del.onclick = () => {
@@ -211,28 +325,127 @@ function makeRow(id) {
   };
   return li;
 }
+const heads = new Map();
+function heading(g) {
+  if (!heads.has(g)) {
+    const li = document.createElement('li');
+    li.className = 'head';
+    li.append(document.createElement('h3'));
+    li.firstChild.textContent = g === 'done' ? 'Got it' : GROUPS[g];
+    heads.set(g, li);
+  }
+  return heads.get(g);
+}
+const sorting = () => store.get('munchie-sort') !== 'off';
 function render() {
-  const all = items(), ul = $('list'), left = all.filter((x) => !x.done).length;
+  startPast();
+  const all = items(), ul = $('list'), live = all.filter((x) => !x.done), left = live.length;
   const keep = new Set(all.map((x) => x.id));
   if (editing && !keep.has(editing)) editing = null;
   for (const [id, li] of rows) if (!keep.has(id)) { li.remove(); rows.delete(id); }
-  all.forEach((x, i) => {
+  for (const x of all) {
     let li = rows.get(x.id);
     if (!li) rows.set(x.id, li = makeRow(x.id));
     const [tick, pen, form] = li.children, edit = editing === x.id;
-    li.className = x.done ? 'done' : '';
+    li.classList.toggle('done', !!x.done);
     tick.lastChild.textContent = x.name;
     tick.setAttribute('aria-pressed', !!x.done);
     pen.setAttribute('aria-label', 'Edit ' + x.name);
     tick.hidden = pen.hidden = edit;
     form.hidden = !edit;
-    if (ul.children[i] !== li && !(editing && li.isConnected)) ul.insertBefore(li, ul.children[i] || null);
-  });
+  }
+  if (!editing) { // moving a row would drop the keyboard while someone types in it
+    const groups = sorting() ? Object.keys(GROUPS).map((g) => [g, live.filter((x) => groupOf(x) === g)]).filter(([, l]) => l.length) : [];
+    const order = groups.length > 1 ? groups.flatMap(([g, l]) => [heading(g), ...l.map((x) => rows.get(x.id))]) : live.map((x) => rows.get(x.id));
+    if (left < all.length) order.push(...(groups.length > 1 ? [heading('done')] : []), ...all.filter((x) => x.done).map((x) => rows.get(x.id)));
+    for (const li of heads.values()) if (!order.includes(li)) li.remove();
+    order.forEach((li, i) => { if (ul.children[i] !== li) ul.insertBefore(li, ul.children[i] || null); });
+  }
   $('left').textContent = all.length ? left + ' to get' : '';
   $('clear').hidden = left === all.length;
   $('note').hidden = all.length > 0;
   if (loaded) $('note').textContent = 'Nothing in here yet. Next time something pops into your head, feed it to me.';
+  quick();
+  ask(live);
 }
+
+// Something that has waited three weeks gets one question a day at most
+const DAY = 864e5, WAIT = 21 * DAY;
+let asking = null;
+function ask(live) {
+  const today = new Date().toDateString();
+  const old = loaded && store.get('munchie-asked') !== today && live.filter((x) => Date.now() - Math.max(x.at, x.asked || 0) > WAIT).sort((a, b) => a.at - b.at)[0];
+  asking = old || null;
+  $('ask').hidden = !old;
+  if (!old) return;
+  const weeks = Math.floor((Date.now() - old.at) / (7 * DAY));
+  $('ask-text').textContent = '“' + old.name + '” has been in my tummy for ' + weeks + ' weeks. Still want it?';
+}
+function answer(d, line) {
+  const x = asking;
+  if (!x) return;
+  store.set('munchie-asked', new Date().toDateString());
+  change([[x.id, d && { ...data(x), ...d }]]);
+  say(line);
+  if (!d) toast('Deleted ' + x.name, [[x.id, data(x)]]);
+}
+$('ask-keep').onclick = () => answer({ asked: Date.now() }, 'Okay, I’ll keep it safe.');
+$('ask-got').onclick = () => answer({ done: true }, 'You got it! High five.');
+$('ask-drop').onclick = () => answer(null, 'Spat it out!');
+
+// Settings and backup
+const note = (t) => { $('menu-note').textContent = t; };
+function backedText() {
+  const at = +store.get('munchie-backed');
+  $('backed').textContent = 'Your list lives only on this device. ' + (at ? 'Last backup: ' + new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) + '.' : 'You haven’t saved a backup yet.');
+}
+$('more').onclick = () => { $('sort').checked = sorting(); $('backup').hidden = !!window.claude; note(''); backedText(); $('menu').showModal(); };
+$('close').onclick = () => $('menu').close();
+$('menu').onclick = (e) => { if (e.target === $('menu') && e.clientY < $('menu').getBoundingClientRect().top) $('menu').close(); };
+$('sort').onchange = () => { store.set('munchie-sort', $('sort').checked ? 'on' : 'off'); render(); };
+$('save').onclick = async () => {
+  const now = new Date(), day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const text = JSON.stringify({ app: 'munchie', v: 1, items: items().map((x) => [x.id, data(x)]), history: [...(past || [])] }, null, 1);
+  const file = new File([text], 'munchie-backup-' + day + '.json', { type: 'application/json' });
+  try {
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] });
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    store.set('munchie-backed', Date.now());
+    backedText();
+    note('Backup made. Keep the file somewhere safe.');
+  } catch (e) { note(e.name === 'AbortError' ? 'No backup saved.' : 'I couldn’t save a backup. Please try again.'); }
+};
+$('restore').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (!file) return;
+  let list, history;
+  try {
+    if (file.size > 5e6) throw 0;
+    const b = JSON.parse(await file.text());
+    if (b.app !== 'munchie' || !Array.isArray(b.items)) throw 0;
+    const text = (s) => typeof s === 'string' ? tidy(s).slice(0, 80) : '';
+    const time = (n) => Number.isFinite(n) && n > 0 ? Math.min(n, Date.now()) : 0;
+    list = b.items.filter((x) => Array.isArray(x) && /^[a-z0-9]{1,40}$/i.test(x[0]) && text(x[1]?.name))
+      .map(([id, d]) => [id, data({ name: text(d.name), done: d.done === true, at: time(d.at) || Date.now(), cat: Object.hasOwn(GROUPS, d.cat) && d.cat, asked: time(d.asked) })]);
+    history = (Array.isArray(b.history) ? b.history : []).filter((x) => Array.isArray(x) && text(x[1]?.name))
+      .map(([, h]) => ({ name: text(h.name), n: Math.max(0, Math.floor(+h.n) || 0), ...(typeof h.fav === 'boolean' && { fav: h.fav }), ...(Object.hasOwn(GROUPS, h.cat) && { cat: h.cat }) }));
+  } catch { note('That isn’t a Munchie backup. Nothing changed.'); return; }
+  // Adds what is missing and never replaces what is here
+  const ids = new Set(items().map((x) => x.id)), names = new Set(items().map((x) => keyOf(x.name)));
+  const add = list.filter(([id, d]) => !ids.has(id) && !names.has(keyOf(d.name)) && names.add(keyOf(d.name)) && ids.add(id));
+  if (past) {
+    for (const h of history) { const old = past.get(keyOf(h.name)); past.set(keyOf(h.name), { ...h, ...old, n: Math.max(h.n, old?.n || 0) }); }
+    keepPast();
+  }
+  if (add.length) change(add); else render();
+  note(add.length ? 'Brought back ' + add.length + (add.length === 1 ? ' item.' : ' items.') : 'Everything in that backup is already here.');
+};
 $('clear').onclick = () => {
   const done = items().filter((x) => x.done);
   change(done.map((x) => [x.id, null]));

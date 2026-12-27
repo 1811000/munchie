@@ -16,14 +16,15 @@ with sync_playwright() as p:
     g.goto('file://'+PAGE+'',wait_until='domcontentloaded'); g.wait_for_timeout(300)
     names=lambda:g.locator('li .tick span').all_inner_texts()
     assert 'Nothing in here' in g.inner_text('#note'); pass
+    row=lambda n:g.locator('li',has=g.get_by_text(n,exact=True))
     def add(t): g.fill('#new',t); g.press('#new','Enter'); g.wait_for_timeout(120)
     for t in ['Oat milk','Socks','Birthday candles','<b>x</b> & a really long thought about something to order online']: add(t)
-    assert len(names())==4 and names()[0].startswith('<b>x'),names()
+    assert len(names())==4 and any(n.startswith('<b>x') for n in names()),names()
     add('socks'); assert len(names())==4 and 'Already' in g.inner_text('#says')
-    g.click('li:nth-child(3) .tick'); g.wait_for_timeout(120); assert names()[-1]=='Socks'
-    g.click('li:nth-child(2) .pen'); g.fill('li:nth-child(2) input','Party candles'); pass; g.press('li:nth-child(2) input','Enter'); g.wait_for_timeout(120); assert names()[1]=='Party candles'
+    row('Socks').locator('.tick').click(); g.wait_for_timeout(120); assert names()[-1]=='Socks'
+    row('Birthday candles').locator('.pen').click(); g.fill('li form:not([hidden]) input','Party candles'); pass; g.press('li form:not([hidden]) input','Enter'); g.wait_for_timeout(120); assert 'Party candles' in names() and 'Birthday candles' not in names()
     g.reload(wait_until='domcontentloaded'); g.wait_for_timeout(300); assert len(names())==4; print(names())
-    g.click('li:nth-child(1) .pen'); g.click('li:nth-child(1) form button:text("Delete")'); g.wait_for_timeout(120); assert len(names())==3
+    row('Oat milk').locator('.pen').click(); g.click('li form:not([hidden]) button:text("Delete")'); g.wait_for_timeout(120); assert len(names())==3
     g.click('#toast button'); g.wait_for_timeout(120); assert len(names())==4
     g.click('#clear'); g.wait_for_timeout(120); assert len(names())==3
     g.evaluate('window.__fail=true'); add('Lamp'); assert g.is_visible('#status'); pass
