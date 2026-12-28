@@ -211,10 +211,16 @@ function sound() {
   if (audio.state !== 'running') audio.resume().catch(() => {});
   return audio;
 }
+// iPhone gives the microphone nothing while the sound is set to play only, so that lasts just as long as the chime
+function soundMode(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {} }
+let chimeTimer;
+function forMic(type) { clearTimeout(chimeTimer); audio?.suspend().catch(() => {}); soundMode(type); }
 function chime() {
   const a = sound();
   if (!a) return;
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // rings with the silent switch on
+  if (ears) return; // never into an open microphone
+  soundMode('playback'); // rings with the silent switch on
+  clearTimeout(chimeTimer); chimeTimer = setTimeout(() => soundMode('auto'), 1700);
   [659, 784, 988, 1319].forEach((f, i) => {
     const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * .16;
     o.frequency.value = f; o.connect(g).connect(a.destination);
@@ -231,7 +237,7 @@ function plop() {
   o.start(t); o.stop(t + .2);
 }
 // iPhone allows sound only after a touch
-addEventListener('pointerdown', () => { if (audio || store.get('sound') === 'on' || items().some((x) => x.time)) sound(); }, { passive: true });
+addEventListener('pointerdown', (e) => { if (e.target.closest?.('.mic') || ears) return; if (audio || store.get('sound') === 'on' || items().some((x) => x.time)) sound(); }, { passive: true });
 
 /* ---------- Confetti, messages, sheets ---------- */
 const topmost = () => ['party', 'alarm', 'sheet'].map($).find((d) => d.open) || document.body;

@@ -37,7 +37,7 @@ function newFriend() { // once, for a list that is older than the animals
   act(pet, 'hello', 1650);
 }
 function prompts() {
-  if (document.hidden || topmost() !== document.body || document.activeElement?.matches('input,textarea,select') || tripNow()) return;
+  if (document.hidden || ears || topmost() !== document.body || document.activeElement?.matches('input,textarea,select') || tripNow()) return;
   const now = today(), d = new Date(), live = items().filter((x) => !x.wish && !x.done && !onWay(x));
   if (!store.get('met')) { store.set('met', '1'); newFriend(); return; }
   if (d.getDay() === 0 && live.length >= 3 && Date.now() - (+store.get('backed') || 0) > 6 * DAY && store.get('nudge') !== now && store.set('nudge', now))

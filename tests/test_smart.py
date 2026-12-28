@@ -9,7 +9,7 @@ with app() as p:
     asked, answer = [], {'status': 200, 'items': []}
     def phone(**extra):
         c = p.b.new_context(viewport={'width': 390, 'height': 844}, timezone_id='Africa/Cairo', locale='en-US', reduced_motion='reduce')
-        c.set_default_timeout(4000); c.add_init_script(EARS)
+        c.set_default_timeout(4000); c.add_init_script(EARS + '; Object.defineProperty(navigator, "mediaDevices", { value: undefined })')
         c.route('**/fonts.googleapis.com/**', lambda r: r.abort())
         def serve(r):
             if r.request.method == 'POST': asked.append(json.loads(r.request.post_data))
