@@ -277,7 +277,7 @@ function menuSheet() {
     h3('Reminders'), opts(flip('🔔', 'Ring at the set time', 'alarm', 'on')),
     muted('It rings while ' + APP + ' is open. For an alert when it’s closed, open an item, pick a day and add it to iPhone Calendar.', 'margin:8px 2px 0'),
     h3('Backup and moving phones'), opts(opt('📤', 'Export or share', 'File, code', exportSheet), opt('📥', 'Import', 'Code, file, list', () => importSheet())),
-    h3('More'), opts(Ears && flip('✨', 'Smart add (AI) for the microphone', 'smart', 'on'), opt('⚙️', 'More settings', 'Name, currency, voice', moreSheet), opt('🔄', 'Check for updates', 'Version ' + VERSION, async () => { looked = 0; toast(await lookForUpdate() ? 'A new version is ready' : 'You have the latest version'); }))]);
+    h3('More'), opts((Ears || canRecord) && flip('✨', 'Smart add (AI) for the microphone', 'smart', 'on'), opt('⚙️', 'More settings', 'Name, currency, voice', moreSheet), opt('🔄', 'Check for updates', 'Version ' + VERSION, async () => { looked = 0; toast(await lookForUpdate() ? 'A new version is ready' : 'You have the latest version'); }))]);
 }
 function lookSheet() {
   const box = h('div', { class: 'themes' });
@@ -287,10 +287,10 @@ function lookSheet() {
 }
 function moreSheet() {
   const input = (label, props) => h('label', { class: 'f' }, label, h('input', { class: 'field', autocomplete: 'off', dir: 'auto', ...props }));
-  const tongue = h('select', { class: 'field', onchange: () => store.set('tongue', tongue.value) }, new Option('Same as my phone', ''), new Option('English', 'en-US'), new Option('العربية', 'ar-EG'));
-  tongue.value = store.get('tongue') || '';
+  const tongue = h('select', { class: 'field', onchange: () => store.set('voice', tongue.value) }, new Option('Arabic or English, by itself', ''), new Option('English', 'en-US'), new Option('العربية', 'ar-EG'));
+  tongue.value = store.get('voice') || '';
   sheet('More settings', [input('Your name', { id: 's-name', value: myName(), maxLength: 30, oninput: (e) => { store.set('name', tidy(e.target.value)); rest(); } }), input('Currency', { id: 's-money', value: money(), maxLength: 8, placeholder: 'EGP', oninput: (e) => { store.set('money', tidy(e.target.value)); render(); } }),
-    Ears && h('label', { class: 'f' }, 'Voice language', tongue)], backDone());
+    (Ears || canRecord) && h('label', { class: 'f' }, 'Voice language', tongue)], backDone());
 }
 function searchSheet() {
   const out = h('div'), input = h('input', { id: 'find', class: 'field', type: 'search', dir: 'auto', autocomplete: 'off', placeholder: 'Milk, shoes, a note…', 'aria-label': 'Search', oninput: () => draw() });

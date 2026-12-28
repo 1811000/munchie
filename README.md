@@ -13,6 +13,7 @@ Plain HTML, CSS and JavaScript with no build step. The scripts load in this orde
 - `pictures.js`: the emoji for each thing, by its English or Arabic name
 - `list.js`: the list, swipes, adding, and the Plan, Wishes and animal pages
 - `stores.js`: online stores, and orders on the way
+- `hear.js`: the microphone that works out by itself if you speak Arabic or English
 - `smart.js`: Smart add, which sends a spoken sentence to an AI and shows what it understood
 - `findphoto.js`: Find a photo, which searches the web for a picture of an item
 - `sheets.js`: every pop-up, from editing to backup
@@ -39,6 +40,7 @@ GitHub Pages serves the `main` branch at https://1811000.github.io/munchie/. The
 | `munchie-pair`, `-taken` | the code that connects Daily Joy, and which deliveries are already here |
 | `munchie-trip` | a shopping trip in progress: `{ start, list, ids }` |
 | `munchie-name`, `-theme`, `-mode`, `-text`, `-sound`, `-money` | settings |
+| `munchie-voice`, `-tongue` | a fixed voice language, if one was chosen, and the choice from before version 24 |
 | `munchie-smart`, `-smartnote`, `-code` | Smart add on or off, its first-use note, and a random code for its daily limit |
 | `munchie-damaged` | saved items as they were found, when some could not be read |
 | `munchie-fired`, `-backed`, `-weekend` and similar | reminders and cards already shown |
@@ -47,7 +49,11 @@ Photos are small JPEGs in IndexedDB (`munchie`, store `photos`). A backup file c
 
 ## Smart add
 
-The microphone can use an AI to understand whole sentences. It runs on the same Cloudflare Worker as Daily Joy, at `/shop`; the code and set-up steps are in https://github.com/1811000/daily-joy/tree/main/push-server. No key belongs in this repo. The Worker gets the spoken sentence, the time, and the names, amounts and days of up to 60 open items, and stores only a daily counter. Without it, `parse.js` reads the words. Either way, when the person stops talking the app shows what it understood, and saves it after one tap. Typed text never leaves the phone.
+The microphone can use an AI to understand whole sentences. It runs on the same Cloudflare Worker as Daily Joy, at `/shop`; the code and set-up steps are in https://github.com/1811000/daily-joy/tree/main/push-server. No key belongs in this repo. The Worker gets the spoken sentence, the time, and the names, amounts and days of up to 60 open items, and stores only a daily counter. What is said in Arabic comes back in English.
+
+The browser's own voice typing has to be told the language first. So `hear.js` records the sentence until you stop talking (30 seconds at most) and sends it as a small WAV file to `/hear`, which finds out the language and returns the words. The recording is not kept. The browser's voice typing is still used when Smart add is off and when the server can't listen.
+
+Without the server, `parse.js` reads the words. Either way, when the person stops talking the app shows what it understood, and saves it after one tap. Typed text never leaves the phone.
 
 ## Find a photo
 
@@ -72,6 +78,7 @@ python tests/test_pictures.py # the right emoji, while typing and in the list
 python tests/test_touch.py    # real finger movements: sheets and swipes
 python tests/test_findphoto.py # finding a photo, with a pretend search
 python tests/test_basket.py   # things sent over from Daily Joy, with a pretend server
+python tests/test_hear.py     # the microphone, with a pretend voice and server
 python tests/test_smart.py    # Smart add, with a pretend AI
 python tests/test_friend.py   # the animal, its basket, its moves and the shopping street
 ```
