@@ -62,7 +62,7 @@ In the Edit sheet, Find a photo sends the words searched for to the same Worker,
 ## Release
 
 1. Raise the number in `<meta name="version">` and in every `?v=` in `index.html`, and `V` in `sw.js`. All must match.
-2. Merge to `main`. Phones that have the app open show "A new version is ready" when the online number is higher than theirs.
+2. Merge to `main`. Phones get it by themselves when the app is opened or comes back to the front. With something half done (typing, an open window, shopping), "A new version is ready" shows instead.
 
 ## Test
 
@@ -73,6 +73,7 @@ python tests/test_words.py    # understanding what is typed
 python tests/test_list.py     # list, adding, editing, swipes
 python tests/test_plan.py     # days, repeats, wishes, trips, levels
 python tests/test_moving.py   # an old saved list, backup, updates
+python tests/test_update.py   # a new version comes by itself when the app opens
 python tests/test_orders.py   # online stores and orders on the way
 python tests/test_pictures.py # the right emoji, while typing and in the list
 python tests/test_touch.py    # real finger movements: sheets and swipes
