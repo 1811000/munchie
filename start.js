@@ -73,16 +73,31 @@ $('install').lastChild.onclick = () => { store.set('install', 'no'); $('install'
 
 /* ---------- Updates: compare this page's version with the one online ---------- */
 const VERSION = document.querySelector('meta[name=version]').content;
-let looked = 0;
+let looked = 0, newest = 0, openedAt = Date.now(), touchedAt = 0;
+addEventListener('pointerdown', () => touchedAt = Date.now(), { passive: true, capture: true });
 async function lookForUpdate() {
   if (/^http/.test(location.protocol) && !document.hidden && Date.now() - looked > 60000) {
     looked = Date.now();
     try {
       const r = await fetch('./?check=' + looked, { cache: 'no-store' }), m = r.ok && (await r.text()).match(/<meta name="version" content="(\d+)">/);
-      if (m && +m[1] > +VERSION) $('update').hidden = false;
+      if (m) newest = +m[1];
     } catch {}
   }
-  return !$('update').hidden;
+  if (newest <= +VERSION) return false;
+  renew();
+  return true;
+}
+// Just opened, or just back: the new version comes by itself. Later on, or with something half done, the bar asks instead.
+const idle = () => free() && !fetching && $('toast').hidden && !document.activeElement?.matches('input,textarea,select') && Date.now() - touchedAt > 1500;
+function renew() {
+  const [v, at] = (store.get('renewed') || '').split(' '), again = +v === newest && Date.now() - at < 10 * 60000; // it didn't come last time: no going round in circles
+  if (document.hidden) return;
+  if (!again && Date.now() - openedAt < 15000) {
+    if (idle() && store.set('renewed', newest + ' ' + Date.now())) { location.reload(); return; }
+    clearTimeout(renew.timer); renew.timer = setTimeout(renew, 500);
+    if (Date.now() - openedAt < 3000) return; // no bar yet, it is likely to go by itself
+  }
+  $('update').hidden = false;
 }
 $('update').lastChild.onclick = () => location.reload();
 
@@ -105,6 +120,7 @@ function takeLink() { // a transfer link from an earlier version was opened: …
   const m = location.hash.match(/^#import=(.+)$/);
   if (!m) return false;
   history.replaceState(null, '', location.pathname);
+  openedAt = 0; // no new version in the middle of this
   store.set('welcome', '5');
   setTimeout(() => takeText(m[1]), 900);
   return true;
@@ -128,9 +144,10 @@ setInterval(tick, 10000);
 setTimeout(tick, 1500);
 setInterval(takeBasket, 60000);
 setTimeout(takeBasket, 1600);
+if ((store.get('renewed') || '').split(' ')[0] === VERSION) { store.set('renewed', null); setTimeout(() => toast('Basket Joy is up to date now'), 1300); }
 setInterval(lookForUpdate, 15 * 60000);
 lookForUpdate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); lookForUpdate(); takeBasket(); setTimeout(prompts, 600); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { openedAt = Date.now(); tick(); lookForUpdate(); takeBasket(); setTimeout(prompts, 600); } });
 // The app is open twice (two browser tabs): what the other one saved is read again, so neither writes over it
 addEventListener('storage', (e) => {
   const read = { items: () => all = readItems(), history: () => past = readPast(), bought: () => bought = readBought(), removed: () => removed = readRemoved(), lists: () => lists = readLists(), stores: () => stores = readStores(), game: () => game = cleanGame(store.json('game', isObj, game)) }[e.key?.replace('munchie-', '')];
