@@ -49,7 +49,7 @@ with app() as p:
     answer['items'] = [item('Rice')]; g.fill('#new', 'half typed'); speak(g, 'rice'); assert 'Rice' not in saved(g); tap(g, 'Add it'); assert 'Rice' in saved(g); eq(g.input_value('#new'), 'half typed'); g.fill('#new', '')
     speak(g, 'rice'); tap(g, 'Cancel'); eq((g.input_value('#new'), len(saved(g))), ('', 4))
     answer['items'] = []; speak(g, 'green tea and honey'); tap(g, 'Add all 2'); assert {'green tea', 'honey'} <= set(saved(g)); eq(g.input_value('#new'), '')
-    g.click('#toast button'); assert 'honey' not in saved(g)
+    assert not g.is_visible('#toast'), 'adding shows no Undo'
     answer['status'] = 429; speak(g, 'two apples'); tap(g, 'Add it'); eq(saved(g)['apples']['qty'], '2')
     answer['status'] = 503; speak(g, 'plums'); tap(g, 'Cancel'); n = len(asked); speak(g, 'pears'); eq(len(asked), n); tap(g, 'Add it'); assert 'pears' in saved(g)
     speak(g, 'I bought the pears'); tap(g, 'Do it'); assert saved(g)['pears']['done']

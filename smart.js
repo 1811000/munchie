@@ -100,7 +100,7 @@ function smartSave(list) {
   if (adds.length) feed(adds);
   for (const t of of('bought')) setDone(get(t.old.id), true);
 }
-// One message says what happened, and its Undo takes all of it back
+// One message says what happened, and its Undo takes all of it back. Only adding needs no message
 function saveSpoken(save) {
   const old = new Map(all), lines = new Set(bought);
   save();
@@ -111,6 +111,7 @@ function saveSpoken(save) {
     const was = old.get(id), is = all.get(id);
     did[!is ? 'Deleted' : is.done && !was?.done ? 'Bought' : was && !was.done ? 'Changed' : is.wish ? 'Wished' : 'Added'].push((is || was).name + (is?.qty && !is.done ? ' ' + showQty(is.qty) : '') + (is?.day && !is.done ? ' (' + dayText(is.day) + ')' : ''));
   }
+  if (did.Added.length === ids.length) return; // new things show on the list by themselves, and a swipe takes one off
   toast(Object.entries(did).filter(([, l]) => l.length).map(([k, l]) => (k === 'Wished' ? 'New wish: ' : k + ' ') + (l.length > 3 ? plural(l.length, 'thing') : l.join(', '))).join(' · '), () => {
     change(ids.map((id) => [id, old.get(id) || null]));
     bought = bought.filter((b) => lines.has(b)); keep.bought(); render();

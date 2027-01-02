@@ -37,8 +37,8 @@ with app() as p:
     xp = saved(g, 'game')['xp']; row(g, 'Tea').locator('.tick').click(); row(g, 'Tea').locator('.tick').click(); row(g, 'Tea').locator('.tick').click()
     eq(saved(g, 'game')['xp'], xp)
     eq(len([b for b in saved(g, 'bought') if b['name'] == 'Tea']), 1)
-    # chips under the box
-    g.fill('#new', 'Rope'); g.locator('#c-day').get_by_text('Tomorrow').click(); eq(g.locator('#extras button, #extras label').count(), 5); g.press('#new', 'Enter')
+    # chips under the box; near the weekend, its chip is the same day as another and is left out
+    g.fill('#new', 'Rope'); g.locator('#c-day').get_by_text('Tomorrow').click(); eq(g.locator('#extras button, #extras label').count(), g.evaluate('5 - [today(), addDays(today(), 1)].includes(weekendDay())')); g.press('#new', 'Enter')
     r = saved(g)['Rope']; assert r['day'], r
     feed(g, 'Plain'); assert 'day' not in saved(g)['Plain'], 'chips reset after use'
     # quick add
